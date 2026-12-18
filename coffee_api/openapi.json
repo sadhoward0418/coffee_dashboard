@@ -1,0 +1,430 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "咖啡商圈分析 API",
+    "description": "讀取 coffee_eval_db.sql 的資料。預設使用隨附的 SQLite 快照；可切換正式 MySQL/MariaDB。門市統計預設僅統計營業中登記分公司，與 OSM 店數分開。",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/stores": {
+      "get": {
+        "tags": [
+          "門市"
+        ],
+        "summary": "查詢咖啡門市（登記資料）",
+        "operationId": "stores_stores_get",
+        "parameters": [
+          {
+            "name": "district",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "active_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "只查詢營業中登記資料；false 包含所有狀態",
+              "default": true,
+              "title": "Active Only"
+            },
+            "description": "只查詢營業中登記資料；false 包含所有狀態"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Store"
+                  },
+                  "title": "Response Stores Stores Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/districts": {
+      "get": {
+        "tags": [
+          "商圈"
+        ],
+        "summary": "各行政區人口、交通與門市統計",
+        "operationId": "districts_districts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/District"
+                  },
+                  "type": "array",
+                  "title": "Response Districts Districts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/statistics": {
+      "get": {
+        "tags": [
+          "統計"
+        ],
+        "summary": "整體門市、品牌與 OSM 比對",
+        "operationId": "statistics_statistics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statistics"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BrandComparison": {
+        "properties": {
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "registry_active_count": {
+            "type": "integer",
+            "title": "Registry Active Count"
+          },
+          "osm_store_count": {
+            "type": "integer",
+            "title": "Osm Store Count"
+          },
+          "count_diff": {
+            "type": "integer",
+            "title": "Count Diff"
+          },
+          "verification_status": {
+            "type": "string",
+            "title": "Verification Status"
+          },
+          "registry_coverage_pct": {
+            "type": "number",
+            "title": "Registry Coverage Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand",
+          "registry_active_count",
+          "osm_store_count",
+          "count_diff",
+          "verification_status",
+          "registry_coverage_pct"
+        ],
+        "title": "BrandComparison"
+      },
+      "BrandCount": {
+        "properties": {
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "store_count": {
+            "type": "integer",
+            "title": "Store Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand",
+          "store_count"
+        ],
+        "title": "BrandCount"
+      },
+      "District": {
+        "properties": {
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "store_count": {
+            "type": "integer",
+            "title": "Store Count"
+          },
+          "brand_count": {
+            "type": "integer",
+            "title": "Brand Count"
+          },
+          "osm_store_count": {
+            "type": "integer",
+            "title": "Osm Store Count"
+          },
+          "population": {
+            "type": "integer",
+            "title": "Population"
+          },
+          "age_20_39": {
+            "type": "integer",
+            "title": "Age 20 39"
+          },
+          "mrt_unique_stations": {
+            "type": "integer",
+            "title": "Mrt Unique Stations"
+          },
+          "bus_stops": {
+            "type": "integer",
+            "title": "Bus Stops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "district",
+          "store_count",
+          "brand_count",
+          "osm_store_count",
+          "population",
+          "age_20_39",
+          "mrt_unique_stations",
+          "bus_stops"
+        ],
+        "title": "District"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Statistics": {
+        "properties": {
+          "total_stores": {
+            "type": "integer",
+            "title": "Total Stores"
+          },
+          "total_brands": {
+            "type": "integer",
+            "title": "Total Brands"
+          },
+          "total_districts": {
+            "type": "integer",
+            "title": "Total Districts"
+          },
+          "total_registry_records": {
+            "type": "integer",
+            "title": "Total Registry Records"
+          },
+          "total_osm_stores": {
+            "type": "integer",
+            "title": "Total Osm Stores"
+          },
+          "by_brand": {
+            "items": {
+              "$ref": "#/components/schemas/BrandCount"
+            },
+            "type": "array",
+            "title": "By Brand"
+          },
+          "brand_comparison": {
+            "items": {
+              "$ref": "#/components/schemas/BrandComparison"
+            },
+            "type": "array",
+            "title": "Brand Comparison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_stores",
+          "total_brands",
+          "total_districts",
+          "total_registry_records",
+          "total_osm_stores",
+          "by_brand",
+          "brand_comparison"
+        ],
+        "title": "Statistics"
+      },
+      "Store": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "branch_no": {
+            "type": "string",
+            "title": "Branch No"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "district": {
+            "type": "string",
+            "title": "District"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "status_desc": {
+            "type": "string",
+            "title": "Status Desc"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "is_same_address_multi_branch": {
+            "type": "boolean",
+            "title": "Is Same Address Multi Branch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "branch_no",
+          "brand",
+          "name",
+          "district",
+          "address",
+          "is_active",
+          "status_desc",
+          "source",
+          "is_same_address_multi_branch"
+        ],
+        "title": "Store"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
