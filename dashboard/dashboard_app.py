@@ -136,7 +136,7 @@ col_map, col_c1 = st.columns([1.25, 1])
 
 with col_map:
     st.subheader("🗺️ 1. 商圈、大眾運輸與人口分布地圖")
-    m = folium.Map(location=[25.0418, 121.5480], zoom_start=13, tiles="CartoDB positron")
+    m = folium.Map(location=[25.0418, 121.5480], zoom_start=13, tiles="OpenStreetMap")
 
     if show_pop_layer:
         df_pop_m = load_table_sqlite("population_monthly")
