@@ -6,12 +6,15 @@ import sqlite3
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+from dotenv import load_dotenv
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
 
 BASE = Path(__file__).resolve().parent
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+# 指定載入 coffee_api/.env（避免從專案根目錄啟動 uvicorn 時找不到 .env）
+load_dotenv(Path(__file__).resolve().parent / ".env")
 SNAPSHOT = BASE / "coffee_eval.db"
 log = logging.getLogger("coffee_api")
 MYSQL = bool(DATABASE_URL)
