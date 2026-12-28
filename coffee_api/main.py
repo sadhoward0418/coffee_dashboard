@@ -8,13 +8,13 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from dotenv import load_dotenv
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel
 
 BASE = Path(__file__).resolve().parent
+# 指定載入 coffee_api/.env（避免從專案根目錄啟動 uvicorn 時找不到 .env），必須在讀取 DATABASE_URL 之前執行
+load_dotenv(BASE / ".env")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-# 指定載入 coffee_api/.env（避免從專案根目錄啟動 uvicorn 時找不到 .env）
-load_dotenv(Path(__file__).resolve().parent / ".env")
 SNAPSHOT = BASE / "coffee_eval.db"
 log = logging.getLogger("coffee_api")
 MYSQL = bool(DATABASE_URL)
@@ -74,6 +74,16 @@ app = FastAPI(
     description="讀取 coffee_eval_db.sql 的資料。預設使用隨附的 SQLite 快照；可切換正式 MySQL/MariaDB。門市統計預設僅統計營業中登記分公司，與 OSM 店數分開。",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def add_db_source_header(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-DB-Source"] = "mysql" if MYSQL else "sqlite"
+    if MYSQL:
+        url = urlsplit(DATABASE_URL)
+        response.headers["X-DB-Host"] = f"{url.hostname}:{url.port or 3306}/{url.path.lstrip('/')}"
+    return response
 
 class Store(BaseModel):
     id: str

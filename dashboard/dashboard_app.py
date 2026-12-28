@@ -1,13 +1,16 @@
 import os
 import sqlite3
 from pathlib import Path
-import requests
-import pandas as pd
+from urllib.parse import unquote, urlsplit
+
+import folium
 import numpy as np
-import streamlit as st
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import folium
+import requests
+import streamlit as st
+from dotenv import load_dotenv
 from streamlit_folium import st_folium
 
 # ========================
@@ -30,36 +33,277 @@ st.markdown("""
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / "coffee_api" / "coffee_eval.db"
 
-# ========================
-# 側邊欄：API 連線與篩選
-# ========================
-st.sidebar.title("☕ 控制面板")
+# 載入本機 .env（雲端部署時改讀 Streamlit Secrets）
+load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / "coffee_api" / ".env")
 
-api_base = st.sidebar.text_input(
-    "FastAPI 位址",
-    value=os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
-    help="開發時連本機 127.0.0.1:8000；Demo 故障切換時可指向 GCP。",
-).rstrip("/")
 
-@st.cache_data(ttl=60)
-def fetch_api(endpoint: str, base: str):
+def get_config(key: str, default: str = "") -> str:
+    """優先讀取 Streamlit Cloud Secrets，其次讀取環境變數。"""
     try:
-        r = requests.get(f"{base}{endpoint}", timeout=5)
-        r.raise_for_status()
-        return r.json(), None
+        if key in st.secrets:
+            val = st.secrets[key]
+            return str(val).strip()
+    except Exception:
+        pass
+    return os.getenv(key, default).strip()
+
+
+def mask_db_url(db_url: str) -> str:
+    """僅顯示主機、埠號與資料庫名稱，隱藏帳號與密碼。"""
+    if not db_url:
+        return "未設定"
+    try:
+        url = urlsplit(db_url)
+        return f"{url.hostname}:{url.port or 3306}/{url.path.lstrip('/')}"
+    except Exception:
+        return "格式異常"
+
+
+# ========================
+# 資料讀取層：支援 FastAPI 與雲端直連資料庫（GCP MySQL / SQLite 快照）
+# ========================
+@st.cache_data(ttl=60)
+def fetch_api_bundle(base: str):
+    timeout = 1.5 if ("127.0.0.1" in base or "localhost" in base) else 5.0
+    try:
+        r_d = requests.get(f"{base}/districts", timeout=timeout)
+        r_d.raise_for_status()
+        r_s = requests.get(f"{base}/statistics", timeout=timeout)
+        r_s.raise_for_status()
+        r_st = requests.get(f"{base}/stores?limit=500", timeout=timeout)
+        r_st.raise_for_status()
+        db_source = r_d.headers.get("X-DB-Source", "unknown")
+        db_host = r_d.headers.get("X-DB-Host", "")
+        return {
+            "districts": r_d.json(),
+            "statistics": r_s.json(),
+            "stores": r_st.json(),
+            "db_source": db_source,
+            "db_host": db_host,
+        }, None
     except Exception as e:
         return None, str(e)
 
-districts_data, err_d = fetch_api("/districts", api_base)
-stats_data, err_s = fetch_api("/statistics", api_base)
-stores_data, err_st = fetch_api("/stores?limit=500", api_base)
 
-if err_d or err_s or err_st:
-    st.sidebar.error("🔴 API 連線失敗，請確認 FastAPI 是否已啟動")
-    st.error(f"無法連線至 `{api_base}`。\n錯誤細節：{err_d or err_s or err_st}")
-    st.stop()
+def _open_mysql(db_url: str):
+    import pymysql
+
+    url = urlsplit(db_url)
+    if url.scheme not in ("mysql", "mysql+pymysql", "mariadb", "mariadb+pymysql") or not url.hostname or not url.path.strip("/"):
+        raise ValueError("DATABASE_URL 必須為包含主機與資料庫名稱的 MySQL/MariaDB URL")
+    return pymysql.connect(
+        host=url.hostname,
+        port=url.port or 3306,
+        user=unquote(url.username or ""),
+        password=unquote(url.password or ""),
+        database=unquote(url.path.lstrip("/")),
+        charset="utf8mb4",
+        cursorclass=pymysql.cursors.DictCursor,
+        connect_timeout=5,
+        read_timeout=10,
+        write_timeout=10,
+        autocommit=False,
+    )
+
+
+def _query_rows(conn, sql: str) -> list[dict]:
+    cur = conn.cursor()
+    try:
+        cur.execute(sql)
+        return [dict(row) for row in cur.fetchall()]
+    finally:
+        cur.close()
+
+
+def _load_bundle_from_conn(conn) -> dict:
+    districts = _query_rows(conn, """
+        SELECT d.district, COALESCE(s.store_count, 0) AS store_count,
+               COALESCE(s.brand_count, 0) AS brand_count, d.osm_coffee_total AS osm_store_count,
+               d.total_pop_11510 AS population, d.age_20_39_114 AS age_20_39,
+               d.mrt_unique_stations, d.bus_stops
+        FROM district_master d
+        LEFT JOIN (
+            SELECT district, COUNT(*) AS store_count, COUNT(DISTINCT brand) AS brand_count
+            FROM store_registry WHERE is_active = 1 GROUP BY district
+        ) s ON d.district = s.district
+        ORDER BY store_count DESC, d.district
+    """)
+    totals = _query_rows(conn, """
+        SELECT COUNT(*) AS total_stores, COUNT(DISTINCT brand) AS total_brands,
+               COUNT(DISTINCT district) AS total_districts
+        FROM store_registry WHERE is_active = 1
+    """)[0]
+    totals["total_registry_records"] = _query_rows(conn, "SELECT COUNT(*) AS n FROM store_registry")[0]["n"]
+    totals["total_osm_stores"] = _query_rows(conn, "SELECT COALESCE(SUM(osm_coffee_total), 0) AS n FROM district_master")[0]["n"]
+    totals["by_brand"] = _query_rows(conn, """
+        SELECT brand, COUNT(*) AS store_count FROM store_registry WHERE is_active = 1
+        GROUP BY brand ORDER BY store_count DESC, brand
+    """)
+    totals["brand_comparison"] = _query_rows(conn, """
+        SELECT brand, registry_active_count, osm_store_count, count_diff,
+               verification_status, registry_coverage_pct
+        FROM store_brand_comparison ORDER BY brand
+    """)
+    stores = _query_rows(conn, """
+        SELECT branch_no AS id, branch_no, brand, branch_name AS name, district,
+               address_clean AS address, is_active, status_desc, source,
+               is_same_address_multi_branch
+        FROM store_registry WHERE is_active = 1
+        ORDER BY branch_no LIMIT 500
+    """)
+    for row in stores:
+        row["is_active"] = bool(row["is_active"])
+        row["is_same_address_multi_branch"] = bool(row["is_same_address_multi_branch"])
+    return {"districts": districts, "statistics": totals, "stores": stores}
+
+
+@st.cache_data(ttl=60)
+def fetch_direct_db_bundle(db_url: str):
+    """直接連線 GCP MySQL，若未設定或連線失敗則回退至內建 SQLite 快照。"""
+    gcp_error = None
+    if db_url:
+        try:
+            conn = _open_mysql(db_url)
+            try:
+                bundle = _load_bundle_from_conn(conn)
+            finally:
+                conn.close()
+            bundle["db_source"] = "mysql"
+            bundle["db_host"] = mask_db_url(db_url)
+            return bundle, None, None
+        except Exception as e:
+            gcp_error = str(e)
+
+    if not DB_PATH.exists():
+        return None, gcp_error, f"找不到內建資料庫檔案：{DB_PATH}"
+
+    try:
+        conn = sqlite3.connect(DB_PATH.as_uri() + "?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            bundle = _load_bundle_from_conn(conn)
+        finally:
+            conn.close()
+        bundle["db_source"] = "sqlite"
+        bundle["db_host"] = "coffee_eval.db"
+        return bundle, gcp_error, None
+    except Exception as e:
+        return None, gcp_error, str(e)
+
+
+ALLOWED_MAP_TABLES = {"population_monthly", "mrt_stations", "bus_stations"}
+
+
+@st.cache_data(ttl=300)
+def load_map_table(table_name: str, db_url: str, prefer_mysql: bool):
+    if table_name not in ALLOWED_MAP_TABLES:
+        return None
+    if prefer_mysql and db_url:
+        try:
+            conn = _open_mysql(db_url)
+            try:
+                rows = _query_rows(conn, f"SELECT * FROM {table_name}")
+            finally:
+                conn.close()
+            return pd.DataFrame(rows)
+        except Exception:
+            pass
+    if not DB_PATH.exists():
+        return None
+    try:
+        conn = sqlite3.connect(DB_PATH.as_uri() + "?mode=ro", uri=True)
+        df = pd.read_sql_query(f"SELECT * FROM {table_name}", conn)
+        conn.close()
+        return df
+    except Exception:
+        return None
+
+
+# ========================
+# 側邊欄：連線模式、GCP 狀態與篩選
+# ========================
+st.sidebar.title("☕ 控制面板")
+
+default_api_base = get_config("API_BASE_URL", "http://127.0.0.1:8000")
+configured_db_url = get_config("DATABASE_URL", "")
+
+conn_mode = st.sidebar.radio(
+    "資料連線模式",
+    ["自動（優先 API／雲端直連）", "FastAPI 模式", "直接讀取資料庫"],
+    index=0,
+    help="本機啟動 start_all.ps1 時自動連 FastAPI；部署至 Streamlit Cloud 時自動切換為直連資料庫模式。",
+)
+
+api_base = st.sidebar.text_input(
+    "FastAPI 位址",
+    value=default_api_base,
+    help="開發時連本機 127.0.0.1:8000；Demo 故障切換時可指向 GCP。",
+    disabled=(conn_mode == "直接讀取資料庫"),
+).rstrip("/")
+
+bundle = None
+active_mode_label = ""
+gcp_err_detail = None
+api_err_detail = None
+
+if conn_mode == "FastAPI 模式":
+    bundle, api_err_detail = fetch_api_bundle(api_base)
+    if api_err_detail:
+        st.sidebar.error("🔴 API 連線失敗，請確認 FastAPI 是否已啟動")
+        st.error(f"無法連線至 `{api_base}`。\n錯誤細節：{api_err_detail}")
+        st.stop()
+    active_mode_label = "FastAPI"
+elif conn_mode == "直接讀取資料庫":
+    bundle, gcp_err_detail, fatal_err = fetch_direct_db_bundle(configured_db_url)
+    if fatal_err:
+        st.sidebar.error("🔴 資料庫讀取失敗")
+        st.error(f"無法載入資料：{fatal_err}")
+        st.stop()
+    active_mode_label = "直接讀取資料庫"
 else:
-    st.sidebar.success("🟢 FastAPI 連線正常")
+    bundle, api_err_detail = fetch_api_bundle(api_base)
+    if bundle is not None:
+        active_mode_label = "FastAPI"
+    else:
+        bundle, gcp_err_detail, fatal_err = fetch_direct_db_bundle(configured_db_url)
+        if fatal_err:
+            st.sidebar.error("🔴 無法連線至 API 或資料庫")
+            st.error(f"API 錯誤：{api_err_detail}\n資料庫錯誤：{fatal_err}")
+            st.stop()
+        active_mode_label = "雲端直連模式"
+
+db_source = bundle.get("db_source", "unknown")
+db_host = bundle.get("db_host", "")
+
+if active_mode_label == "FastAPI":
+    if db_source == "mysql":
+        st.sidebar.success("🟢 FastAPI 正常｜已連線 GCP MySQL")
+    else:
+        st.sidebar.success("🟢 FastAPI 正常｜本機 SQLite 快照")
+else:
+    if db_source == "mysql":
+        st.sidebar.success("🟢 雲端直連正常｜已連線 GCP MySQL")
+    elif gcp_err_detail:
+        st.sidebar.warning("🟡 GCP 連線失敗｜已降級 SQLite 快照")
+    else:
+        st.sidebar.info("☁️ 雲端獨立模式｜內建 SQLite 快照")
+
+with st.sidebar.expander("🔌 連線與 GCP 狀態檢視", expanded=bool(gcp_err_detail)):
+    st.caption(f"**目前模式**：{active_mode_label}")
+    st.caption(f"**實際資料源**：{'MySQL / MariaDB (GCP)' if db_source == 'mysql' else 'SQLite 離線快照'}")
+    if db_host:
+        st.caption(f"**連線目標**：`{db_host}`")
+    st.caption(f"**前端 DATABASE_URL**：`{mask_db_url(configured_db_url)}`")
+    if gcp_err_detail:
+        st.error(f"GCP MySQL 連線錯誤：\n{gcp_err_detail}")
+    if st.button("🔄 重新測試連線", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
+
+districts_data = bundle["districts"]
+stats_data = bundle["statistics"]
+stores_data = bundle["stores"]
 
 df_districts = pd.DataFrame(districts_data)
 df_stores = pd.DataFrame(stores_data)
@@ -101,20 +345,6 @@ k4.metric("大眾運輸節點總數", f"{int(df_d_filt['mrt_unique_stations'].su
 
 st.divider()
 
-# ========================
-# 輔助函式：唯讀開啟 coffee_eval.db 讀取地圖圖層
-# ========================
-@st.cache_data(ttl=300)
-def load_table_sqlite(table_name: str):
-    if not DB_PATH.exists():
-        return None
-    try:
-        conn = sqlite3.connect(DB_PATH.as_uri() + "?mode=ro", uri=True)
-        df = pd.read_sql_query(f"SELECT * FROM {table_name}", conn)
-        conn.close()
-        return df
-    except Exception:
-        return None
 
 def find_col(df: pd.DataFrame, candidates: list[str]):
     for c in candidates:
@@ -123,11 +353,13 @@ def find_col(df: pd.DataFrame, candidates: list[str]):
                 return col
     return None
 
+
 DISTRICT_CENTERS = {
     "中山區": (25.0645, 121.5335),
     "大安區": (25.0268, 121.5435),
     "信義區": (25.0330, 121.5685),
 }
+prefer_mysql_for_map = (db_source == "mysql" and bool(configured_db_url))
 
 # ========================
 # 第一列：互動地圖 + 圖表 2（品牌堆疊）
@@ -139,7 +371,7 @@ with col_map:
     m = folium.Map(location=[25.0418, 121.5480], zoom_start=13, tiles="OpenStreetMap")
 
     if show_pop_layer:
-        df_pop_m = load_table_sqlite("population_monthly")
+        df_pop_m = load_map_table("population_monthly", configured_db_url, prefer_mysql_for_map)
         pop_lookup = {}
         if df_pop_m is not None:
             d_col = find_col(df_pop_m, ["district", "行政區", "區域"])
@@ -174,7 +406,7 @@ with col_map:
             ).add_to(m)
 
     if show_mrt:
-        df_mrt = load_table_sqlite("mrt_stations")
+        df_mrt = load_map_table("mrt_stations", configured_db_url, prefer_mysql_for_map)
         if df_mrt is not None:
             lat_c = find_col(df_mrt, ["lat", "緯度"])
             lon_c = find_col(df_mrt, ["lon", "lng", "經度"])
@@ -196,7 +428,7 @@ with col_map:
                     ).add_to(m)
 
     if show_bus:
-        df_bus = load_table_sqlite("bus_stations")
+        df_bus = load_map_table("bus_stations", configured_db_url, prefer_mysql_for_map)
         if df_bus is not None:
             lat_c = find_col(df_bus, ["lat", "緯度"])
             lon_c = find_col(df_bus, ["lon", "lng", "經度"])
@@ -274,6 +506,7 @@ st.subheader("🏆 5. 展店綜合評分模擬（依左側權重即時計算）"
 
 if len(df_d_filt) > 0:
     score_df = df_d_filt.copy()
+
     def minmax(s):
         if s.max() == s.min():
             return pd.Series(np.full(len(s), 80.0), index=s.index)
