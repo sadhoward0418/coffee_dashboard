@@ -2,12 +2,15 @@
 
 整合 **商工登記、OpenStreetMap（OSM）、人口結構與大眾運輸站點** 的互動式商業選址評估儀表板，聚焦臺北市 **中山區、大安區、信義區** 三大核心商圈與五大連鎖咖啡品牌（星巴克、路易莎、cama、怡客、85度C）。
 
-## 🚀 線上即時體驗（Live Demo）
+## 🚀 線上即時體驗與文件連結
 
-> **免安裝、免啟動本機環境，點擊下方連結即可直接使用：**  
-> 👉 **[臺北市連鎖咖啡店展店評估系統 · Streamlit Cloud](https://coffeedashboard-bdljnjwaz3fqqr7mhappuik.streamlit.app/)**
+| 項目 | 公開連結 | 說明 |
+| :--- | :--- | :--- |
+| **📊 線上儀表板** | [Streamlit Cloud 線上儀表板](https://coffeedashboard-bdljnjwaz3fqqr7mhappuik.streamlit.app/) | 即時串接 GCP MySQL，免安裝點開即用 |
+| **📘 API 文件（Swagger）** | [Swagger UI 線上文件](https://sadhoward0418.github.io/coffee_dashboard/swagger.html) | OpenAPI 3.1.0 規格＋實際 JSON 回傳範例 |
+| **🗄️ DB Schema 設計圖** | [ER Diagram 互動設計圖](https://sadhoward0418.github.io/coffee_dashboard/db_schema.html)（[Markdown 版](https://github.com/sadhoward0418/coffee_dashboard/blob/main/docs/db_schema.md)） | 7 表＋1 View 星狀關聯圖、外鍵約束與 SVG 匯出 |
 
-- 24 小時託管於 **Streamlit Community Cloud**，即時串接 **GCP MySQL** 雲端資料庫（若雲端資料庫暫時無法連線，將自動降級為內建 SQLite 快照，確保展示不中斷）。
+- 儀表板託管於 **Streamlit Community Cloud**，即時串接 **GCP MySQL** 雲端資料庫（若雲端資料庫暫時無法連線，將自動降級為內建 SQLite 快照，確保展示不中斷）。
 - 免費方案若多日無人瀏覽會自動休眠，點開頁面後按下 `Yes, get this app back up!` 約 30 秒即可喚醒。
 
 ---

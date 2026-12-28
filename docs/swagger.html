@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>咖啡商圈分析 API 文件（Swagger UI）</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css" />
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: #fafafa;
+    }
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: #1b2a41;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+    .top-nav .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .top-nav .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .top-nav a {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 0.9rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      transition: background 0.15s;
+    }
+    .top-nav a:hover {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .top-nav a.active {
+      background: #2e86ab;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .info-strip {
+      max-width: 1460px;
+      margin: 16px auto 0;
+      padding: 12px 20px;
+      background: #eef6fa;
+      border-left: 4px solid #2e86ab;
+      color: #1e3a5f;
+      font-size: 0.9rem;
+      border-radius: 4px;
+    }
+    .info-strip code {
+      background: #dcebf3;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+    #swagger-ui {
+      max-width: 1460px;
+      margin: 0 auto 48px;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="brand">☕ 臺北市連鎖咖啡店展店評估系統 — API 文件（Swagger UI）</div>
+    <nav class="links">
+      <a href="./index.html">🏠 專案入口</a>
+      <a href="./swagger.html" class="active">📘 API 文件 (Swagger)</a>
+      <a href="./db_schema.html">🗄️ DB Schema 設計圖</a>
+      <a href="https://coffeedashboard-bdljnjwaz3fqqr7mhappuik.streamlit.app/" target="_blank" rel="noopener">📊 線上儀表板 ↗</a>
+    </nav>
+  </header>
+
+  <div class="info-strip">
+    本頁依據 FastAPI 匯出之 <strong>OpenAPI 3.1.0</strong> 規格（<code>openapi.json</code>）產生，並內嵌實際資料庫回傳範例（JSON Example）。
+    若需於本機即時執行互動測試，請啟動 <code>uvicorn main:app --app-dir coffee_api --reload</code> 並開啟 <code>http://127.0.0.1:8000/docs</code>。
+  </div>
+
+  <div id="swagger-ui"></div>
+
+  <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = () => {
+      SwaggerUIBundle({
+        url: "./openapi.json",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        docExpansion: "list",
+        defaultModelsExpandDepth: 2,
+        defaultModelExpandDepth: 2,
+        supportedSubmitMethods: [],
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIBundle.SwaggerUIStandalonePreset
+        ],
+      });
+    };
+  </script>
+</body>
+</html>

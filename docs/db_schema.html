@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DB Schema 設計圖 — 臺北市連鎖咖啡店展店評估系統</title>
+  <style>
+    :root {
+      --navy: #1b2a41;
+      --teal: #2e86ab;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: var(--navy);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+    .top-nav .brand { font-size: 1.05rem; font-weight: 700; }
+    .top-nav .links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .top-nav a {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 0.9rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      transition: background 0.15s;
+    }
+    .top-nav a:hover { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .top-nav a.active { background: var(--teal); color: #ffffff; font-weight: 600; }
+
+    .container {
+      max-width: 1360px;
+      margin: 24px auto 56px;
+      padding: 0 20px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .kpi-card .label { font-size: 0.85rem; color: var(--muted); }
+    .kpi-card .val { font-size: 1.55rem; font-weight: 700; color: var(--navy); margin-top: 4px; }
+    .kpi-card .sub { font-size: 0.8rem; color: var(--teal); margin-top: 2px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      color: var(--navy);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #eef6fa; border-color: var(--teal); color: var(--teal); }
+    .btn-primary {
+      background: var(--teal);
+      color: #ffffff;
+      border-color: var(--teal);
+    }
+    .btn-primary:hover { background: #226d8d; color: #ffffff; }
+
+    .diagram-viewport {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: auto;
+      padding: 20px;
+      min-height: 520px;
+      max-height: 78vh;
+    }
+    #diagram-inner {
+      transform-origin: top left;
+      transition: transform 0.15s ease;
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      color: var(--navy);
+      font-weight: 600;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.84rem;
+      color: #0f172a;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge-table { background: #e0f2fe; color: #0369a1; }
+    .badge-view { background: #fef3c7; color: #92400e; }
+    .notes {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .notes li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <header class="top-nav">
+    <div class="brand">🗄️ coffee_eval_db — DB Schema 設計圖（ER Diagram）</div>
+    <nav class="links">
+      <a href="./index.html">🏠 專案入口</a>
+      <a href="./swagger.html">📘 API 文件 (Swagger)</a>
+      <a href="./db_schema.html" class="active">🗄️ DB Schema 設計圖</a>
+      <a href="https://coffeedashboard-bdljnjwaz3fqqr7mhappuik.streamlit.app/" target="_blank" rel="noopener">📊 線上儀表板 ↗</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">資料庫引擎與編碼</div>
+        <div class="val">MySQL / SQLite</div>
+        <div class="sub">InnoDB · utf8mb4_unicode_ci</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">資料表與檢視表</div>
+        <div class="val">7 Tables + 1 View</div>
+        <div class="sub">星狀關聯設計（Star Schema）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">外鍵參照約束</div>
+        <div class="val">5 條 Foreign Keys</div>
+        <div class="sub">統一指向 district_master(district)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">總收錄資料筆數</div>
+        <div class="val">890 筆</div>
+        <div class="sub">涵蓋中山／大安／信義三核心區</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>1. 實體關聯圖（ER Diagram）</h2>
+        <div class="toolbar">
+          <button class="btn" onclick="zoomBy(-0.15)">➖ 縮小</button>
+          <button class="btn" onclick="resetZoom()">🔄 100%</button>
+          <button class="btn" onclick="zoomBy(0.15)">➕ 放大</button>
+          <button class="btn btn-primary" onclick="downloadSvg()">⬇️ 下載 SVG 設計圖</button>
+        </div>
+      </div>
+      <div class="diagram-viewport">
+        <div id="diagram-inner">
+          <pre class="mermaid">
+erDiagram
+    district_master {
+        varchar district PK "行政區名稱（中山區/大安區/信義區）"
+        varchar district_code UK "行政區代碼"
+        int total_pop_114 "114年總人口"
+        int age_20_39_114 "114年20-39歲人口"
+        decimal age_20_39_pct_114 "114年20-39歲佔比(%)"
+        int age_40_59_114 "114年40-59歲人口"
+        int age_60_plus_114 "114年60歲以上人口"
+        int households_11510 "115年10月戶數"
+        int total_pop_11510 "115年10月總人口"
+        int male_pop_11510 "115年10月男性人口"
+        int female_pop_11510 "115年10月女性人口"
+        decimal avg_household_size_11510 "115年10月平均戶量"
+        int mrt_line_stops "捷運路線停靠數"
+        int mrt_unique_stations "捷運不重複站數"
+        int bus_stops "公車站點數"
+        int bus_unique_names "公車不重複站名數"
+        int osm_85c "OSM 85度C店數"
+        int osm_cama "OSM cama店數"
+        int osm_ikari "OSM 怡客店數"
+        int osm_starbucks "OSM 星巴克店數"
+        int osm_louisa "OSM 路易莎店數"
+        int osm_coffee_total "OSM 咖啡門市總數"
+        int registry_active_total "商工營業中登記總數"
+        int registry_active_unique_addr "商工營業中獨立地址數"
+        decimal pop_per_coffee_store "每家OSM門市服務人口"
+        decimal target_age_per_coffee_store "每家OSM門市20-39歲人口"
+    }
+
+    store_registry {
+        varchar branch_no PK "分公司統一編號（保留前導零）"
+        varchar brand "咖啡品牌"
+        varchar head_office_no "總公司統一編號"
+        varchar branch_name "分公司名稱"
+        varchar address_raw "原始登記地址"
+        varchar status_desc "營業狀態（核准設立/廢止/撤銷）"
+        tinyint is_active "是否營業中（1=是, 0=否）"
+        date est_date "核准設立日期"
+        varchar source "資料來源"
+        varchar address_clean "標準化地址"
+        varchar district FK "所屬行政區"
+        tinyint is_same_address_multi_branch "同地址多分公司標記"
+    }
+
+    mrt_stations {
+        varchar station_id PK "捷運站點代碼（如 BL15）"
+        varchar station_name "捷運站名"
+        varchar address "站點地址"
+        decimal lat "緯度"
+        decimal lon "經度"
+        varchar district FK "所屬行政區"
+        varchar line_code "路線代碼（BL/BR/R/G/O）"
+        tinyint is_transfer_station "轉乘站標記"
+    }
+
+    bus_stations {
+        int stop_id PK "公車站點編號"
+        varchar stop_name "公車站名"
+        varchar address "站點地址"
+        decimal lat "緯度"
+        decimal lon "經度"
+        varchar district FK "所屬行政區"
+    }
+
+    population_monthly {
+        int stat_ym PK "統計年月（11510）"
+        varchar district PK,FK "所屬行政區"
+        int households "戶數"
+        int total_pop "總人口"
+        int male_pop "男性人口"
+        int female_pop "女性人口"
+        decimal avg_household_size "平均戶量"
+        decimal sex_ratio "性比例"
+    }
+
+    population_age_yearly {
+        int roc_year PK "民國年（110-114）"
+        varchar district PK,FK "所屬行政區"
+        int ad_year "西元年（2021-2025）"
+        varchar district_code "行政區代碼"
+        int total_pop "總人口"
+        int male_pop "男性人口"
+        int female_pop "女性人口"
+        int age_0_19 "0-19歲人口"
+        int age_20_39 "20-39歲人口"
+        int age_40_59 "40-59歲人口"
+        int age_60_plus "60歲以上人口"
+        decimal age_20_39_pct "20-39歲佔比(%)"
+        decimal age_40_59_pct "40-59歲佔比(%)"
+        decimal age_60_plus_pct "60歲以上佔比(%)"
+    }
+
+    store_brand_comparison {
+        varchar brand PK "連鎖咖啡品牌名稱"
+        int registry_active_count "商工營業中登記數"
+        int osm_store_count "OSM 咖啡門市數"
+        int count_diff "兩來源差異數"
+        varchar verification_status "跨源核對狀態"
+        decimal registry_coverage_pct "商工覆蓋率(%)"
+    }
+
+    v_store_registry_active {
+        varchar branch_no "VIEW: 僅篩選 is_active = 1"
+        varchar brand "咖啡品牌"
+        varchar branch_name "分公司名稱"
+        varchar district "所屬行政區"
+        varchar address_clean "標準化地址"
+        tinyint is_same_address_multi_branch "同址多分公司標記"
+    }
+
+    district_master ||--o{ store_registry : "fk_store_district"
+    district_master ||--o{ mrt_stations : "fk_mrt_district"
+    district_master ||--o{ bus_stations : "fk_bus_district"
+    district_master ||--o{ population_monthly : "fk_pop_monthly_district"
+    district_master ||--o{ population_age_yearly : "fk_pop_age_district"
+    store_registry ||..o{ v_store_registry_active : "WHERE is_active = 1"
+    store_brand_comparison ||..o{ store_registry : "品牌彙總比對"
+          </pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>2. 資料表與檢視表規格總覽</h2>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>類型</th>
+              <th>資料表名稱</th>
+              <th>主鍵（PK）</th>
+              <th>外鍵 / 索引</th>
+              <th>筆數</th>
+              <th>用途說明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>district_master</code></td>
+              <td><code>district</code></td>
+              <td><code>UK(district_code)</code></td>
+              <td><strong>3</strong></td>
+              <td>行政區核心主表，整合人口、交通、OSM 與商工登記彙總指標</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>store_registry</code></td>
+              <td><code>branch_no</code></td>
+              <td><code>FK(district)</code>, <code>IDX(district, brand)</code>, <code>IDX(is_active)</code></td>
+              <td><strong>115</strong></td>
+              <td>經濟部商工分公司登記明細（66 營業中、46 廢止、3 撤銷）</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>mrt_stations</code></td>
+              <td><code>station_id</code></td>
+              <td><code>FK(district)</code>, <code>IDX(district)</code></td>
+              <td><strong>27</strong></td>
+              <td>捷運站點經緯度、路線代碼與雙線轉乘站標記（22 不重複站）</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>bus_stations</code></td>
+              <td><code>stop_id</code></td>
+              <td><code>FK(district)</code>, <code>IDX(district)</code></td>
+              <td><strong>722</strong></td>
+              <td>公車站點編號、站名、地址與經緯度座標</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>population_monthly</code></td>
+              <td><code>(stat_ym, district)</code></td>
+              <td><code>FK(district)</code></td>
+              <td><strong>3</strong></td>
+              <td>民國 115 年 10 月各行政區戶數、男女人口、平均戶量與性比例</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>population_age_yearly</code></td>
+              <td><code>(roc_year, district)</code></td>
+              <td><code>FK(district)</code></td>
+              <td><strong>15</strong></td>
+              <td>民國 110～114 年（5 年）各區年齡結構歷年趨勢表</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-table">Table</span></td>
+              <td><code>store_brand_comparison</code></td>
+              <td><code>brand</code></td>
+              <td>—</td>
+              <td><strong>5</strong></td>
+              <td>五大連鎖咖啡品牌「商工登記 vs. OSM」覆蓋率與差異對照表</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-view">View</span></td>
+              <td><code>v_store_registry_active</code></td>
+              <td>—</td>
+              <td>篩選 <code>is_active = 1</code></td>
+              <td><strong>66</strong></td>
+              <td>營業中登記門市快速查詢檢視表</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>3. 資料庫設計亮點與治理規範</h2>
+      </div>
+      <ul class="notes">
+        <li><strong>星狀外鍵約束（Star Schema）</strong>：5 張區域明細與時序資料表統一透過 <code>FOREIGN KEY (district) REFERENCES district_master(district)</code> 維持參照完整性。</li>
+        <li><strong>主鍵型別防呆</strong>：<code>branch_no</code> 與 <code>head_office_no</code> 皆設計為 <code>VARCHAR(16)</code>，確保分公司統一編號（如 <code>00071471</code>）的前導零不會遺失。</li>
+        <li><strong>跨資料源隔離</strong>：官方商工登記與 OpenStreetMap（OSM）分開儲存不混加，並透過 <code>store_brand_comparison</code> 透明揭露直營與加盟品牌覆蓋率差異。</li>
+        <li><strong>同地址多分公司標記</strong>：以 <code>is_same_address_multi_branch</code> 欄位標註同址多筆分公司（如中山區民生西路 7 號星巴克 3 筆），避免誤判實體店面數。</li>
+        <li><strong>查詢索引最佳化</strong>：針對 API 篩選條件建立 <code>idx_store_district_brand</code>、<code>idx_store_active</code>、<code>idx_mrt_district</code>、<code>idx_bus_district</code> 加速檢索。</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "default",
+      securityLevel: "loose",
+      er: { useMaxWidth: false, layoutDirection: "TB" }
+    });
+  </script>
+  <script>
+    let currentScale = 1.0;
+    function applyZoom() {
+      document.getElementById("diagram-inner").style.transform = `scale(${currentScale})`;
+    }
+    function zoomBy(delta) {
+      currentScale = Math.min(2.2, Math.max(0.45, +(currentScale + delta).toFixed(2)));
+      applyZoom();
+    }
+    function resetZoom() {
+      currentScale = 1.0;
+      applyZoom();
+    }
+    function downloadSvg() {
+      const svg = document.querySelector("#diagram-inner svg");
+      if (!svg) { alert("圖表尚未載入完成，請稍候再試。"); return; }
+      const blob = new Blob([svg.outerHTML], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "coffee_eval_db_schema.svg";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
