@@ -2,7 +2,7 @@
 
 - **資料庫名稱**：`coffee_eval_db`（MySQL 8 / MariaDB `InnoDB`、`utf8mb4_unicode_ci`；本機另提供唯讀 SQLite 快照 `coffee_eval.db`）
 - **架構模式**：以 **`district_master`** 為核心的 **星狀關聯設計（Star Schema）**，共 **7 張資料表 ＋ 1 個檢視表（View）**
-- **線上互動網頁版**：[DB Schema 設計圖網頁](https://sadhoward0418.github.io/coffee_dashboard/db_schema.html) ｜ [Swagger API 文件](https://sadhoward0418.github.io/coffee_dashboard/swagger.html) ｜ [線上儀表板](https://coffeedashboard-bdljnjwaz3fqqr7mhappuik.streamlit.app/)
+- **線上互動網頁版**：[專案簡報](https://sadhoward0418.github.io/coffee_dashboard/) ｜ [DB Schema 設計圖網頁](https://sadhoward0418.github.io/coffee_dashboard/docs/db_schema.html) ｜ [Swagger API 文件](https://sadhoward0418.github.io/coffee_dashboard/docs/swagger.html) ｜ [線上儀表板](https://coffeedashboard-bdljnjwaz3fqqr7mhappuik.streamlit.app/)
 
 ---
 
