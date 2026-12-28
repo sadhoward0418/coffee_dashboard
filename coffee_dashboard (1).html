@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Dashboard — 臺北市連鎖咖啡店展店評估系統 專案簡報</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+
+    :root {
+      --espresso: #1E1510;
+      --crema: #C88D55;
+      --parchment: #FAF7F2;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #16100C;
+      color: #1E1510;
+      overflow: hidden;
+    }
+
+    .deck-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: radial-gradient(circle at top right, #2E1F16 0%, #16100C 65%);
+    }
+
+    .slide-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      overflow: hidden;
+    }
+
+    .slide-frame {
+      width: 100%;
+      max-width: 1240px;
+      height: 100%;
+      max-height: 760px;
+      background: var(--parchment);
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(200, 141, 85, 0.22);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-frame.dark-slide {
+      background: linear-gradient(135deg, #1E1510 0%, #2D1E15 55%, #19120D 100%);
+      color: #FAF7F2;
+    }
+
+    .slide-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 30px 40px 26px;
+      animation: fadeSlide 0.22s ease-out;
+    }
+
+    .slide-panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-panel::-webkit-scrollbar { width: 6px; }
+    .slide-panel::-webkit-scrollbar-track { background: transparent; }
+    .slide-panel::-webkit-scrollbar-thumb { background: rgba(139, 98, 63, 0.28); border-radius: 999px; }
+
+    .section-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(200, 141, 85, 0.16);
+      color: #8A5424;
+      border: 1px solid rgba(200, 141, 85, 0.35);
+    }
+
+    .dark-slide .section-pill {
+      background: rgba(200, 141, 85, 0.18);
+      color: #E8B682;
+      border-color: rgba(200, 141, 85, 0.38);
+    }
+
+    .card-surface {
+      background: #FFFFFF;
+      border: 1px solid #EAE0D5;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(30, 21, 16, 0.04);
+    }
+
+    .tab-btn { transition: all 0.18s ease; }
+    .tab-btn.active {
+      background: #1E1510;
+      color: #FAF7F2;
+      border-color: #1E1510;
+    }
+
+    .schema-btn.active {
+      background: #1E1510;
+      color: #FAF7F2;
+      border-color: #C88D55;
+    }
+    .schema-btn.active .schema-badge {
+      background: rgba(200, 141, 85, 0.28);
+      color: #F3CFA6;
+    }
+
+    .gantt-row { transition: opacity 0.18s ease; }
+    .gantt-row.dimmed { opacity: 0.2; }
+
+    .range-coffee { accent-color: #C88D55; }
+
+    @media (max-width: 768px) {
+      .slide-stage { padding: 8px; }
+      .slide-panel { padding: 18px 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-shell">
+    <!-- Top Progress Bar -->
+    <div class="w-full h-1 bg-stone-800 relative shrink-0">
+      <div id="top-progress" class="h-full bg-amber-500 transition-all duration-300" style="width: 9.09%;"></div>
+    </div>
+
+    <!-- Main Slide Stage -->
+    <main class="slide-stage">
+      <div id="slide-frame" class="slide-frame dark-slide">
+
+        <!-- SLIDE 1: COVER -->
+        <section class="slide-panel active justify-between" data-slide="0" data-title="封面｜Coffee Dashboard" data-dark="true" data-notes="Howard 開場（20 秒）：介紹專案名稱 Coffee Dashboard（臺北市連鎖咖啡店展店評估系統）與三人團隊 Adam、Ian、Howard。">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="section-pill">
+              <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+              DATA × GCP × API × DASHBOARD
+            </span>
+            <a href="https://github.com/sadhoward0418/coffee_dashboard" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-medium text-amber-200 hover:text-white bg-white/5 border border-white/15 px-3 py-1.5 rounded-full transition">
+              <i data-lucide="github" class="w-3.5 h-3.5"></i>
+              sadhoward0418/coffee_dashboard
+            </a>
+          </div>
+
+          <div class="my-auto py-4 max-w-4xl">
+            <p class="text-amber-400 font-bold tracking-wide text-base mb-3">臺北市連鎖咖啡店展店評估系統（中山・大安・信義）</p>
+            <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-stone-50 leading-tight mb-8">
+              Coffee Dashboard<br />
+              <span class="text-amber-300 text-2xl sm:text-4xl font-extrabold">資料清理・GCP・API・儀表板</span>
+            </h1>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                <i data-lucide="filter" class="w-5 h-5 text-amber-300 mb-2"></i>
+                <div class="font-bold text-sm text-white">空間資料清理</div>
+                <div class="text-xs text-stone-400 mt-0.5">Spatial Join・10m 去重</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                <i data-lucide="cloud" class="w-5 h-5 text-emerald-300 mb-2"></i>
+                <div class="font-bold text-sm text-white">GCP 雲地雙模</div>
+                <div class="text-xs text-stone-400 mt-0.5">MySQL・離線快照切換</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                <i data-lucide="webhook" class="w-5 h-5 text-sky-300 mb-2"></i>
+                <div class="font-bold text-sm text-white">FastAPI 後端</div>
+                <div class="text-xs text-stone-400 mt-0.5">3 API・防注入・測試</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 text-orange-300 mb-2"></i>
+                <div class="font-bold text-sm text-white">互動儀表板</div>
+                <div class="text-xs text-stone-400 mt-0.5">地圖・權重評分模擬</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-white/10 text-xs text-stone-400">
+            <span>團隊：<strong class="text-stone-100">Adam</strong>（資料清理 &amp; GCP）｜<strong class="text-stone-100">Ian</strong>（後端）｜<strong class="text-stone-100">Howard</strong>（儀表板）</span>
+            <span><kbd class="px-1.5 py-0.5 bg-white/10 rounded text-stone-200">←</kbd> <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-stone-200">→</kbd> 換頁 ｜ <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-stone-200">O</kbd> 總覽 ｜ <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-stone-200">N</kbd> 講者稿</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2: 01 主題介紹 -->
+        <section class="slide-panel justify-between" data-slide="1" data-title="01｜主題介紹與三區基準" data-dark="false" data-notes="Howard（40 秒）：點出三大核心痛點與目標，並以右側三區 SQL Summary 帶出大安最大、中山公車最密、信義藍海的基準數據。">
+          <div>
+            <span class="section-pill mb-2">01｜主題介紹</span>
+            <h2 class="text-3xl sm:text-4xl font-black text-stone-900">臺北市三大核心區展店評估</h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-auto py-4 items-center">
+            <div class="lg:col-span-5 space-y-3">
+              <div class="card-surface p-4 flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 font-black flex items-center justify-center shrink-0">01</span>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">解決開放資料髒亂</div>
+                  <div class="text-xs text-stone-500 mt-0.5">空間定位清洗・去除誤抓與同名重複</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 font-black flex items-center justify-center shrink-0">02</span>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">雙資料源透明對照</div>
+                  <div class="text-xs text-stone-500 mt-0.5">商工登記 (66) vs. OSM (100–106)</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex items-center gap-3.5">
+                <span class="w-10 h-10 rounded-xl bg-sky-100 text-sky-800 font-black flex items-center justify-center shrink-0">03</span>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">互動展店評分模擬</div>
+                  <div class="text-xs text-stone-500 mt-0.5">動態調整權重・40–100 分即時試算</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 card-surface p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-extrabold text-base text-stone-900">三區 SQL 跨表驗證基準</span>
+                <span class="text-xs bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full font-bold">人口：115 年 10 月</span>
+              </div>
+              <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-stone-200 text-stone-500 text-xs">
+                    <th class="py-2 font-bold">行政區</th>
+                    <th class="py-2 text-right font-bold">面積 (km²)</th>
+                    <th class="py-2 text-right font-bold">總人口</th>
+                    <th class="py-2 text-right font-bold">咖啡店</th>
+                    <th class="py-2 text-right font-bold">捷運</th>
+                    <th class="py-2 text-right font-bold">公車</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100">
+                  <tr>
+                    <td class="py-3 font-black text-amber-900">中山區</td>
+                    <td class="py-3 text-right font-mono text-stone-600">13.68</td>
+                    <td class="py-3 text-right font-mono font-bold">210,371</td>
+                    <td class="py-3 text-right font-mono font-black text-amber-700">32</td>
+                    <td class="py-3 text-right font-mono">7</td>
+                    <td class="py-3 text-right font-mono font-bold text-emerald-700">275</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 font-black text-emerald-900">大安區</td>
+                    <td class="py-3 text-right font-mono text-stone-600">11.36</td>
+                    <td class="py-3 text-right font-mono font-bold">279,535</td>
+                    <td class="py-3 text-right font-mono font-black text-amber-700">50</td>
+                    <td class="py-3 text-right font-mono font-bold text-sky-700">14</td>
+                    <td class="py-3 text-right font-mono">247</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 font-black text-orange-900">信義區</td>
+                    <td class="py-3 text-right font-mono text-stone-600">11.21</td>
+                    <td class="py-3 text-right font-mono font-bold">199,142</td>
+                    <td class="py-3 text-right font-mono font-black text-amber-700">18</td>
+                    <td class="py-3 text-right font-mono">6</td>
+                    <td class="py-3 text-right font-mono">200</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="mt-3 pt-2.5 border-t border-stone-100 text-xs text-stone-500 flex justify-between">
+                <span>四大品牌：星巴克・路易莎・cama café・85度C</span>
+                <span class="font-bold text-stone-700">合計：689,048 人 / 100 店</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 3: 02 任務分工 -->
+        <section class="slide-panel justify-between" data-slide="2" data-title="02｜三人任務分工" data-dark="false" data-notes="Howard（25 秒）：介紹三人模組分工（Adam 資料清理與 GCP、Ian 後端 API、Howard 儀表板）以及前期資料蒐集分工：Adam 負責 TDX 交通 API、Ian 負責商工與品牌門市覆蓋率、Howard 負責內政部戶政司三區人口與年齡結構。">
+          <div>
+            <span class="section-pill mb-1.5">02｜任務分工</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-stone-900">三人模組分工 ＆ 資料蒐集分工</h2>
+          </div>
+
+          <div class="my-auto py-2.5 flex flex-col gap-3.5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div class="card-surface p-4 border-t-4 border-t-amber-600 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xl font-black text-stone-900">Adam</h3>
+                    <span class="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">資料清理 ＆ GCP</span>
+                  </div>
+                  <ul class="space-y-1 text-xs text-stone-700 font-medium">
+                    <li>• 資料清洗（shapely / 去重）</li>
+                    <li>• GCP 雲端建置與離線切換</li>
+                    <li>• SQLite / MySQL 雙庫建置</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="card-surface p-4 border-t-4 border-t-sky-600 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xl font-black text-stone-900">Ian</h3>
+                    <span class="text-[11px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded">後端開發</span>
+                  </div>
+                  <ul class="space-y-1 text-xs text-stone-700 font-medium">
+                    <li>• DB Schema ＆ API 規格</li>
+                    <li>• FastAPI 3 端點 ＆ Swagger</li>
+                    <li>• 防 SQL 注入 ＆ 單元測試</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="card-surface p-4 border-t-4 border-t-orange-600 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xl font-black text-stone-900">Howard</h3>
+                    <span class="text-[11px] font-bold text-orange-800 bg-orange-50 px-2 py-0.5 rounded">製作儀表板</span>
+                  </div>
+                  <ul class="space-y-1 text-xs text-stone-700 font-medium">
+                    <li>• GitHub 建置 ＆ 資料入庫</li>
+                    <li>• Streamlit 6 大視覺化模組</li>
+                    <li>• Folium 地圖 ＆ 權重評分</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Data Collection Division Table -->
+            <div class="card-surface p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-extrabold text-sm text-stone-900 flex items-center gap-1.5">
+                  <i data-lucide="database" class="w-4 h-4 text-amber-700"></i> 資料蒐集分工
+                </span>
+                <span class="text-[11px] font-semibold text-stone-500">依資料來源對應負責人與擷取方式</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-stone-200 text-stone-500">
+                      <th class="py-1.5 pr-3 font-bold w-20">負責人</th>
+                      <th class="py-1.5 px-3 font-bold">參考資料來源</th>
+                      <th class="py-1.5 px-3 font-bold">預計資料</th>
+                      <th class="py-1.5 pl-3 font-bold">擷取方式／提醒</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-stone-100 text-stone-800">
+                    <tr>
+                      <td class="py-2 pr-3 font-black text-amber-800">Adam</td>
+                      <td class="py-2 px-3 font-bold">TDX 交通資料</td>
+                      <td class="py-2 px-3">捷運站及周邊公共運輸站點</td>
+                      <td class="py-2 pl-3 font-mono text-stone-600">API</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 pr-3 font-black text-sky-800">Ian</td>
+                      <td class="py-2 px-3 font-bold">商工登記／品牌門市資料</td>
+                      <td class="py-2 px-3">店家登記、品牌門市名稱及位置</td>
+                      <td class="py-2 pl-3 text-stone-600">資料集或合法門市網頁；確認門市覆蓋率</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 pr-3 font-black text-orange-800">Howard</td>
+                      <td class="py-2 px-3 font-bold">內政部戶政司</td>
+                      <td class="py-2 px-3">三行政區人口及年齡結構</td>
+                      <td class="py-2 pl-3 text-stone-600">統計檔案／網頁</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-surface bg-stone-900 text-stone-100 px-5 py-2.5 text-xs flex flex-wrap justify-between gap-2">
+            <span><strong class="text-amber-300">全員協作：</strong>整合測試・GitHub PR 凍結・簡報發表</span>
+            <span class="font-mono text-amber-300">2026/12/09 – 12/28</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 4: 03 工作時程（甘特圖） -->
+        <section class="slide-panel justify-between" data-slide="3" data-title="03｜工作時程（甘特圖）" data-dark="false" data-notes="Howard（20 秒）：帶過 12/09–12/28 甘特圖節奏：前三天定規格與入庫、中段一週三人平行開發、最後整合測試與 12/28 發表。接著交棒給 Adam。">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="section-pill mb-1.5">03｜工作時程</span>
+              <h2 class="text-2xl sm:text-3xl font-black text-stone-900">甘特圖（12/09 – 12/28）</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5" id="gantt-filters">
+              <button type="button" data-filter="all" class="tab-btn active text-xs font-semibold px-3 py-1 rounded-full border border-stone-300">全部</button>
+              <button type="button" data-filter="Adam" class="tab-btn text-xs font-semibold px-3 py-1 rounded-full border border-stone-300 bg-white text-stone-700">Adam</button>
+              <button type="button" data-filter="Ian" class="tab-btn text-xs font-semibold px-3 py-1 rounded-full border border-stone-300 bg-white text-stone-700">Ian</button>
+              <button type="button" data-filter="Howard" class="tab-btn text-xs font-semibold px-3 py-1 rounded-full border border-stone-300 bg-white text-stone-700">Howard</button>
+              <button type="button" data-filter="全員" class="tab-btn text-xs font-semibold px-3 py-1 rounded-full border border-stone-300 bg-white text-stone-700">全員協作</button>
+            </div>
+          </div>
+
+          <div class="card-surface p-4 my-auto overflow-x-auto">
+            <div class="min-w-[820px]">
+              <div class="grid gap-1 pb-2 mb-1.5 border-b border-stone-200 text-[10px] font-bold text-stone-500 items-center" style="grid-template-columns: 112px 195px 68px 34px repeat(20, minmax(0, 1fr));">
+                <div>階段</div>
+                <div>任務 / 項目</div>
+                <div>負責</div>
+                <div class="text-center">天</div>
+                <div class="text-center">09</div><div class="text-center">10</div><div class="text-center">11</div><div class="text-center">12</div><div class="text-center">13</div>
+                <div class="text-center">14</div><div class="text-center">15</div><div class="text-center">16</div><div class="text-center">17</div><div class="text-center">18</div>
+                <div class="text-center">19</div><div class="text-center">20</div><div class="text-center">21</div><div class="text-center">22</div><div class="text-center">23</div>
+                <div class="text-center">24</div><div class="text-center">25</div><div class="text-center text-stone-400">26</div><div class="text-center text-stone-400">27</div><div class="text-center text-amber-700 font-black">28</div>
+              </div>
+              <div id="gantt-rows" class="space-y-1.5 text-[11px]"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-4 text-xs text-stone-600 font-medium">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-500"></span>Adam</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-sky-600"></span>Ian</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-orange-600"></span>Howard</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-600"></span>全員協作</span>
+            <span class="ml-auto font-bold text-amber-800">12/28 正式成果發表</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 5: 04 資料源與資料清理 -->
+        <section class="slide-panel justify-between" data-slide="4" data-title="04｜資料源與空間資料清理" data-dark="false" data-notes="Adam（1 分 20 秒）：口頭補充 TDX 地址缺區漏抓 >90% 與板橋錯字案例、OSM 502 與星巴克同名誤刪，並點擊右上切換圖表。">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="section-pill mb-1.5">04｜資料源與清理</span>
+              <h2 class="text-2xl sm:text-3xl font-black text-stone-900">四大資料源清洗策略</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="chart-mode-cleaning" class="tab-btn active text-xs font-semibold px-3 py-1 rounded-full border border-stone-300">三區門市與交通</button>
+              <button type="button" id="chart-mode-dual" class="tab-btn text-xs font-semibold px-3 py-1 rounded-full border border-stone-300 bg-white text-stone-700">商工清洗 vs OSM</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-auto py-3 items-stretch">
+            <div class="lg:col-span-7 flex flex-col justify-between gap-2.5">
+              <div class="card-surface p-4 border-l-4 border-l-sky-600">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-extrabold text-sm text-stone-900">1. TDX 捷運 (27) ＆ 公車 (722)</span>
+                  <span class="font-mono text-xs font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded">shapely Spatial Join</span>
+                </div>
+                <div class="text-xs text-stone-600">捨棄缺區漏抓 (&gt;90%) 與錯字地址 → <strong>GeoJSON 經緯度空間歸屬</strong></div>
+              </div>
+
+              <div class="card-surface p-4 border-l-4 border-l-amber-600">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-extrabold text-sm text-stone-900">2. 內政部人口 API (115/10)</span>
+                  <span class="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">ODRP014</span>
+                </div>
+                <div class="text-xs text-stone-600">單一年齡 (000–100up) 歸類 <strong>4 大客群</strong>・計算 20–39 歲佔比</div>
+              </div>
+
+              <div class="card-surface p-4 border-l-4 border-l-emerald-600">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-extrabold text-sm text-stone-900">3. OSM 連鎖咖啡 (100 店)</span>
+                  <span class="font-mono text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">3 節點 ＋ 10m 去重</span>
+                </div>
+                <div class="text-xs text-stone-600">輕量抓取防 502・小數第 4 位 <code class="bg-stone-100 px-1 rounded">["品牌","lat_r","lon_r"]</code> 防誤刪</div>
+              </div>
+
+              <div class="card-surface p-4 border-l-4 border-l-stone-700">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-extrabold text-sm text-stone-900">4. 商工登記 (115 → 66) ＆ 編碼</span>
+                  <span class="font-mono text-xs font-bold text-stone-700 bg-stone-100 px-2 py-0.5 rounded">utf-8-sig</span>
+                </div>
+                <div class="text-xs text-stone-600">排除 46 廢止 / 3 撤銷・保留同址標記與前導零・CSV 零亂碼</div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 card-surface p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span id="chart-title" class="text-sm font-extrabold text-stone-900">三區門市與捷運站數</span>
+                <span id="chart-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">100 店 / 27 站</span>
+              </div>
+              <div class="relative h-56 my-auto">
+                <canvas id="cleaningChart"></canvas>
+              </div>
+              <div class="text-[11px] text-stone-400 text-right mt-2">點擊上方按鈕切換視角</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6: 05A 資料庫設計與 MCP Server -->
+        <section class="slide-panel justify-between" data-slide="5" data-title="05A｜資料庫設計與雙庫切換" data-dark="false" data-notes="Adam（1 分 05 秒）：點選左側資料表簡介外鍵關聯，再切換右側頁籤說明 SQLite 唯讀快照與 MySQL 雲端相容副本的設計。">
+          <div>
+            <span class="section-pill mb-1.5">05A｜資料庫設計</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-stone-900">關聯式 Schema 與雙引擎資料庫</h2>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-auto py-3">
+            <!-- Left: Schema Cards -->
+            <div class="lg:col-span-6 flex flex-col gap-3">
+              <div class="grid grid-cols-2 gap-2" id="schema-buttons">
+                <button type="button" data-table="districts" class="schema-btn active text-left p-3 rounded-xl border border-stone-200 bg-white transition">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono text-xs font-bold">districts</span>
+                    <span class="schema-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">3 區</span>
+                  </div>
+                </button>
+                <button type="button" data-table="stores" class="schema-btn text-left p-3 rounded-xl border border-stone-200 bg-white transition">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono text-xs font-bold">stores</span>
+                    <span class="schema-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">100 店</span>
+                  </div>
+                </button>
+                <button type="button" data-table="demographics" class="schema-btn text-left p-3 rounded-xl border border-stone-200 bg-white transition">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono text-xs font-bold">demographics</span>
+                    <span class="schema-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-900">人口</span>
+                  </div>
+                </button>
+                <button type="button" data-table="transit_stops" class="schema-btn text-left p-3 rounded-xl border border-stone-200 bg-white transition">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono text-xs font-bold">transit_stops</span>
+                    <span class="schema-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-100 text-sky-900">749 站</span>
+                  </div>
+                </button>
+                <button type="button" data-table="store_registry" class="schema-btn text-left p-3 rounded-xl border border-stone-200 bg-white transition">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono text-xs font-bold">store_registry</span>
+                    <span class="schema-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-900">115→66</span>
+                  </div>
+                </button>
+                <button type="button" data-table="v_store_registry_active" class="schema-btn text-left p-3 rounded-xl border border-dashed border-amber-400 bg-amber-50/50 transition">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono text-xs font-bold">v_store_active</span>
+                    <span class="schema-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-950">VIEW</span>
+                  </div>
+                </button>
+              </div>
+
+              <div class="card-surface p-4 flex-1 flex flex-col justify-center">
+                <div class="flex items-center justify-between mb-2">
+                  <span id="sd-name" class="font-mono text-base font-black text-stone-900">districts</span>
+                  <span id="sd-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">3 區</span>
+                </div>
+                <p id="sd-desc" class="text-xs text-stone-600 mb-2"></p>
+                <ul id="sd-fields" class="text-xs text-stone-800 font-medium space-y-1"></ul>
+              </div>
+            </div>
+
+            <!-- Right: Dual DB Engine Panel -->
+            <div class="lg:col-span-6 card-surface p-5 bg-stone-900 text-stone-100 flex flex-col justify-between">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <span class="font-extrabold text-sm text-amber-300 flex items-center gap-1.5">
+                    <i data-lucide="database" class="w-4 h-4"></i> 雙引擎資料庫部署
+                  </span>
+                  <div class="flex items-center gap-1" id="mcp-tabs">
+                    <button type="button" data-mcp="custom" class="tab-btn active text-[11px] font-bold px-2.5 py-1 rounded-md border border-amber-400/50 bg-amber-500 text-stone-950">SQLite 離線快照</button>
+                    <button type="button" data-mcp="official" class="tab-btn text-[11px] font-bold px-2.5 py-1 rounded-md border border-white/20 bg-white/10 text-stone-200">MySQL 雲端相容</button>
+                  </div>
+                </div>
+                <p id="mcp-desc" class="text-xs text-stone-300 mb-3"></p>
+                <pre id="mcp-code" class="bg-black/45 border border-white/10 rounded-xl p-3.5 text-xs font-mono text-amber-200 overflow-x-auto leading-relaxed m-0"></pre>
+              </div>
+              <div class="mt-3 pt-3 border-t border-white/10 text-xs text-stone-300 flex justify-between">
+                <span><code class="text-emerald-300">PRAGMA foreign_key_check</code></span>
+                <span>唯讀防呆・零誤寫</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 7: 05B 系統架構圖與 GCP -->
+        <section class="slide-panel justify-between" data-slide="6" data-title="05B｜系統架構與 GCP" data-dark="false" data-notes="Adam（55 秒）：帶大家看左到右 4 層架構，強調雲端 MySQL 與本機 SQLite 唯讀快照的雙模切換，以及側邊欄一鍵切 GCP。交棒給 Ian。">
+          <div>
+            <span class="section-pill mb-1.5">05B｜系統架構 × GCP</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-stone-900">雲地雙模系統架構圖</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3.5 my-auto py-4">
+            <div class="card-surface p-4 bg-amber-50/50 border-amber-200">
+              <div class="text-xs font-black text-amber-900 uppercase mb-3 flex items-center gap-1.5"><i data-lucide="layers" class="w-4 h-4"></i> 1. 資料清洗</div>
+              <div class="space-y-2 text-xs font-semibold text-stone-800">
+                <div class="bg-white rounded-lg p-2 border border-amber-100">TDX 捷運 / 公車</div>
+                <div class="bg-white rounded-lg p-2 border border-amber-100">內政部 ODRP014</div>
+                <div class="bg-white rounded-lg p-2 border border-amber-100">OSM / 商工登記</div>
+              </div>
+              <div class="mt-3 text-[11px] font-mono text-amber-800">shapely・10m 去重</div>
+            </div>
+
+            <div class="card-surface p-4 bg-emerald-50/50 border-emerald-200">
+              <div class="text-xs font-black text-emerald-900 uppercase mb-3 flex items-center gap-1.5"><i data-lucide="database" class="w-4 h-4"></i> 2. GCP 雙引擎</div>
+              <div class="space-y-2 text-xs">
+                <div class="bg-white rounded-lg p-2.5 border border-emerald-200 font-bold text-emerald-900">GCP MySQL / MariaDB<div class="font-normal text-[11px] text-stone-500 mt-0.5">DATABASE_URL</div></div>
+                <div class="bg-white rounded-lg p-2.5 border border-stone-200 font-bold text-stone-800">SQLite 唯讀快照<div class="font-normal text-[11px] text-stone-500 mt-0.5">coffee_eval.db?mode=ro</div></div>
+              </div>
+            </div>
+
+            <div class="card-surface p-4 bg-sky-50/50 border-sky-200">
+              <div class="text-xs font-black text-sky-900 uppercase mb-3 flex items-center gap-1.5"><i data-lucide="cpu" class="w-4 h-4"></i> 3. 服務層</div>
+              <div class="space-y-2 text-xs font-semibold">
+                <div class="bg-white rounded-lg p-2 border border-sky-100 font-mono text-sky-900">FastAPI (:8000)</div>
+                <div class="bg-white rounded-lg p-2 border border-sky-100 text-stone-700">Swagger + 資安檢核</div>
+                <div class="bg-sky-900 text-sky-100 rounded-lg p-2">test_main.py 測試</div>
+              </div>
+            </div>
+
+            <div class="card-surface p-4 bg-orange-50/50 border-orange-200">
+              <div class="text-xs font-black text-orange-900 uppercase mb-3 flex items-center gap-1.5"><i data-lucide="monitor" class="w-4 h-4"></i> 4. 應用展現</div>
+              <div class="space-y-2 text-xs font-semibold text-stone-800">
+                <div class="bg-white rounded-lg p-2 border border-orange-100">Streamlit (:8501)</div>
+                <div class="bg-white rounded-lg p-2 border border-orange-100">本機 ↔ GCP 切換</div>
+                <div class="bg-white rounded-lg p-2 border border-orange-100">地圖 ＆ 權重評分</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-emerald-950 text-emerald-50 rounded-xl px-4 py-3 font-medium">
+              <strong class="text-emerald-300">Demo 故障切換：</strong>側邊欄一鍵切換 <code class="bg-white/10 px-1 rounded">127.0.0.1:8000</code> ↔ GCP
+            </div>
+            <div class="bg-stone-900 text-stone-100 rounded-xl px-4 py-3 font-medium">
+              <strong class="text-amber-300">一鍵啟動：</strong><code class="bg-white/10 px-1 rounded">setup_env.ps1</code> ＋ <code class="bg-white/10 px-1 rounded">start_all.ps1</code>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 8: 06A API 功能說明 -->
+        <section class="slide-panel justify-between" data-slide="7" data-title="06A｜FastAPI 功能與測試" data-dark="false" data-notes="Ian（2 分鐘）：點擊三支 API 頁籤說明參數與回傳，並強調右側三道防護（lifespan 結構檢核、regex 防注入轉換、test_main.py 422 與注入測試）。交棒給 Howard。">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="section-pill mb-1.5">06A｜API 功能說明</span>
+              <h2 class="text-2xl sm:text-3xl font-black text-stone-900">FastAPI 端點、資安與測試</h2>
+            </div>
+            <span class="text-xs font-mono bg-sky-100 text-sky-900 px-3 py-1 rounded-full font-bold">FastAPI ・ Pydantic ・ Swagger</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-auto py-3">
+            <div class="lg:col-span-7 card-surface p-5 flex flex-col justify-between">
+              <div>
+                <div class="flex flex-wrap gap-2 mb-3.5" id="api-tabs">
+                  <button type="button" data-endpoint="stores" class="tab-btn active font-mono text-xs font-bold px-3.5 py-1.5 rounded-lg border border-stone-300">GET /stores</button>
+                  <button type="button" data-endpoint="districts" class="tab-btn font-mono text-xs font-bold px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700">GET /districts</button>
+                  <button type="button" data-endpoint="statistics" class="tab-btn font-mono text-xs font-bold px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700">GET /statistics</button>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                  <span id="api-title" class="font-extrabold text-base text-stone-900">門市清單查詢</span>
+                  <span id="api-model" class="font-mono text-xs bg-sky-100 text-sky-900 px-2 py-0.5 rounded font-bold">list[Store]</span>
+                </div>
+                <div id="api-params" class="space-y-1.5 text-xs text-stone-700 mb-3.5"></div>
+              </div>
+              <pre id="api-sample" class="bg-stone-900 text-amber-200 rounded-xl p-3 font-mono text-xs overflow-x-auto m-0"></pre>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+              <div class="card-surface p-4">
+                <div class="font-extrabold text-sm text-stone-900 mb-1.5 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-700"></i> 啟動與跨庫防呆</div>
+                <ul class="text-xs text-stone-700 space-y-1.5 font-medium">
+                  <li>• <code class="bg-stone-100 px-1 rounded">lifespan</code> 啟動嚴格檢核，拒絕假資料</li>
+                  <li>• 支援 MySQL / MariaDB 4 種 Scheme</li>
+                  <li>• <code class="bg-stone-100 px-1 rounded">:param</code> 自動轉 <code class="bg-stone-100 px-1 rounded">%(param)s</code> 防注入</li>
+                </ul>
+              </div>
+              <div class="card-surface p-4 bg-amber-50/50 border-amber-200">
+                <div class="font-extrabold text-sm text-amber-950 mb-1.5 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-amber-700"></i> 自動化測試 (<code class="font-mono">test_main.py</code>)</div>
+                <ul class="text-xs text-stone-700 space-y-1.5 font-medium">
+                  <li>• DB 完整性 &amp; 外鍵約束全通過</li>
+                  <li>• <code class="bg-white px-1 rounded">limit=0</code> → 422・前導零 <code class="bg-white px-1 rounded">"00071471"</code></li>
+                  <li>• <code class="bg-white px-1 rounded">"' OR 1=1 --"</code> 安全回傳空陣列</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 9: 06B Dashboard 與評分模擬 -->
+        <section class="slide-panel justify-between" data-slide="8" data-title="06B｜Dashboard 與權重模擬" data-dark="false" data-notes="Howard（1 分 20 秒）：簡介左側 6 大分析模組，接著現場拖曳右側滑桿，展示調高「低競爭藍海力」時信義區排名如何變化。交棒給 Ian。">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="section-pill mb-1.5">06B｜分析結果 Dashboard</span>
+              <h2 class="text-2xl sm:text-3xl font-black text-stone-900">Streamlit 6 大模組 × 動態評分</h2>
+            </div>
+            <span class="text-xs font-mono bg-orange-100 text-orange-900 px-3 py-1 rounded-full font-bold">Streamlit ・ Folium ・ Plotly</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-auto py-3">
+            <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="card-surface p-4 flex flex-col justify-between">
+                <i data-lucide="activity" class="w-5 h-5 text-amber-700 mb-2"></i>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">4 張 KPI 卡</div>
+                  <div class="text-xs text-stone-500 mt-0.5">門市・OSM・人口・交通</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex flex-col justify-between">
+                <i data-lucide="map" class="w-5 h-5 text-emerald-700 mb-2"></i>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">Folium 地圖</div>
+                  <div class="text-xs text-stone-500 mt-0.5">人口氣泡・捷運・公車</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex flex-col justify-between">
+                <i data-lucide="bar-chart-2" class="w-5 h-5 text-sky-700 mb-2"></i>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">品牌堆疊圖</div>
+                  <div class="text-xs text-stone-500 mt-0.5">各區連鎖門市分布</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex flex-col justify-between">
+                <i data-lucide="git-compare" class="w-5 h-5 text-purple-700 mb-2"></i>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">雙源覆蓋對照</div>
+                  <div class="text-xs text-stone-500 mt-0.5">商工 vs. OSM 差異</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex flex-col justify-between">
+                <i data-lucide="users" class="w-5 h-5 text-rose-700 mb-2"></i>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">人口結構圖</div>
+                  <div class="text-xs text-stone-500 mt-0.5">總人口 vs. 20–39 歲</div>
+                </div>
+              </div>
+              <div class="card-surface p-4 flex flex-col justify-between">
+                <i data-lucide="radar" class="w-5 h-5 text-orange-700 mb-2"></i>
+                <div>
+                  <div class="font-extrabold text-sm text-stone-900">雷達圖＆明細</div>
+                  <div class="text-xs text-stone-500 mt-0.5">三維評分・關鍵字搜尋</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 card-surface p-5 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="font-extrabold text-sm text-stone-900">展店權重即時模擬（40–100 分）</span>
+                  <button type="button" id="reset-weights" class="text-xs font-bold text-amber-800 underline">重設</button>
+                </div>
+                <div class="space-y-3 text-xs">
+                  <div>
+                    <div class="flex justify-between font-bold mb-1"><span>人口客群力</span><span id="val-pop" class="font-mono text-amber-800">0.40 (40%)</span></div>
+                    <input id="slider-pop" type="range" min="0" max="1" step="0.05" value="0.40" class="w-full range-coffee" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-bold mb-1"><span>大眾運輸力</span><span id="val-transit" class="font-mono text-emerald-800">0.35 (35%)</span></div>
+                    <input id="slider-transit" type="range" min="0" max="1" step="0.05" value="0.35" class="w-full range-coffee" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-bold mb-1"><span>低競爭藍海力</span><span id="val-blue" class="font-mono text-sky-800">0.25 (25%)</span></div>
+                    <input id="slider-blue" type="range" min="0" max="1" step="0.05" value="0.25" class="w-full range-coffee" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-stone-200">
+                <div class="w-full h-2 rounded-full overflow-hidden flex bg-stone-200 mb-3">
+                  <div id="bar-pop" class="bg-amber-600" style="width: 40%;"></div>
+                  <div id="bar-transit" class="bg-emerald-600" style="width: 35%;"></div>
+                  <div id="bar-blue" class="bg-sky-600" style="width: 25%;"></div>
+                </div>
+                <div id="sim-ranking" class="space-y-2 text-xs"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 10: 07 碰到困難與解決方案 -->
+        <section class="slide-panel justify-between" data-slide="9" data-title="07｜困難與解決方案" data-dark="false" data-notes="Ian（1 分 10 秒）：快速點出四大實戰痛點與解法，最後切換「後續優化」頁籤展現程式碼健檢的嚴謹度。交回 Howard 收尾。">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="section-pill mb-1.5">07｜困難與解法</span>
+              <h2 class="text-2xl sm:text-3xl font-black text-stone-900">實戰難題排解與優化方向</h2>
+            </div>
+            <div class="flex items-center gap-1.5" id="challenge-tabs">
+              <button type="button" data-ctab="solved" class="tab-btn active text-xs font-semibold px-3.5 py-1 rounded-full border border-stone-300">已解決難題 (4)</button>
+              <button type="button" data-ctab="next" class="tab-btn text-xs font-semibold px-3.5 py-1 rounded-full border border-stone-300 bg-white text-stone-700">後續優化 (4)</button>
+            </div>
+          </div>
+
+          <div id="ctab-solved" class="grid grid-cols-1 md:grid-cols-2 gap-4 my-auto py-4">
+            <div class="card-surface p-5">
+              <div class="text-sm font-black text-rose-700 mb-2">1. TDX 地址缺區 (&gt;90%) 與錯字</div>
+              <div class="text-sm font-bold text-emerald-900 bg-emerald-50 rounded-xl p-3">→ GeoJSON ＋ shapely 空間定位</div>
+            </div>
+            <div class="card-surface p-5">
+              <div class="text-sm font-black text-rose-700 mb-2">2. OSM 502 超時與分店誤刪</div>
+              <div class="text-sm font-bold text-emerald-900 bg-emerald-50 rounded-xl p-3">→ 3 備用節點 ＋ 10m 座標去重</div>
+            </div>
+            <div class="card-surface p-5">
+              <div class="text-sm font-black text-rose-700 mb-2">3. MySQL / SQLite 語法與亂碼</div>
+              <div class="text-sm font-bold text-emerald-900 bg-emerald-50 rounded-xl p-3">→ 相容 SQL・regex 參數轉換・utf-8-sig</div>
+            </div>
+            <div class="card-surface p-5">
+              <div class="text-sm font-black text-rose-700 mb-2">4. 雙源落差與 Demo 斷線風險</div>
+              <div class="text-sm font-bold text-emerald-900 bg-emerald-50 rounded-xl p-3">→ 並排對照・本機快照 ↔ GCP 切換</div>
+            </div>
+          </div>
+
+          <div id="ctab-next" class="hidden grid-cols-1 md:grid-cols-2 gap-4 my-auto py-4">
+            <div class="card-surface p-5 border-l-4 border-l-amber-600">
+              <div class="font-black text-base text-stone-900 mb-1">1. 調整 <code class="font-mono">.env</code> 載入順序</div>
+              <div class="text-xs text-stone-600"><code class="bg-stone-100 px-1 rounded">load_dotenv()</code> 移至讀取 <code class="bg-stone-100 px-1 rounded">DATABASE_URL</code> 前</div>
+            </div>
+            <div class="card-surface p-5 border-l-4 border-l-sky-600">
+              <div class="font-black text-base text-stone-900 mb-1">2. 補齊後端 <code class="font-mono">requirements.txt</code></div>
+              <div class="text-xs text-stone-600">補列 <code class="bg-stone-100 px-1 rounded">python-dotenv</code> 利於獨立容器部署</div>
+            </div>
+            <div class="card-surface p-5 border-l-4 border-l-emerald-600">
+              <div class="font-black text-base text-stone-900 mb-1">3. 雲端 DB 加入 TLS/SSL</div>
+              <div class="text-xs text-stone-600">強化 <code class="bg-stone-100 px-1 rounded">pymysql.connect()</code> 加密連線安全</div>
+            </div>
+            <div class="card-surface p-5 border-l-4 border-l-orange-600">
+              <div class="font-black text-base text-stone-900 mb-1">4. 地圖圖層全面 API 化</div>
+              <div class="text-xs text-stone-600">移除前端本機 SQLite 相依，邁向無狀態</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 11: 結語與 Q&A -->
+        <section class="slide-panel justify-between" data-slide="10" data-title="結語與 Q&A" data-dark="true" data-notes="Howard（30 秒）：收尾總結三人成果，感謝聆聽並進入 Q&A。">
+          <div class="flex items-center justify-between">
+            <span class="section-pill">CONCLUSION &amp; Q&amp;A</span>
+            <span class="text-xs text-stone-400">2026/12/28</span>
+          </div>
+
+          <div class="my-auto py-4 text-center max-w-3xl mx-auto">
+            <h2 class="text-3xl sm:text-5xl font-black text-stone-50 mb-8">從空間清洗到雲地雙模展店評估系統</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left mb-8">
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-5">
+                <div class="text-amber-300 font-black text-base mb-1">Adam</div>
+                <div class="text-xs text-stone-300">空間清洗・雙庫建置・GCP 備援</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-5">
+                <div class="text-sky-300 font-black text-base mb-1">Ian</div>
+                <div class="text-xs text-stone-300">FastAPI・防注入・單元測試</div>
+              </div>
+              <div class="bg-white/5 border border-white/10 rounded-2xl p-5">
+                <div class="text-orange-300 font-black text-base mb-1">Howard</div>
+                <div class="text-xs text-stone-300">互動地圖・權重評分・一鍵啟動</div>
+              </div>
+            </div>
+
+            <div class="inline-flex flex-wrap items-center justify-center gap-3">
+              <a href="https://github.com/sadhoward0418/coffee_dashboard" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm px-5 py-2.5 rounded-full transition">
+                <i data-lucide="github" class="w-4 h-4"></i> GitHub 專案
+              </a>
+              <button type="button" id="restart-deck" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-stone-100 font-semibold text-sm px-5 py-2.5 rounded-full border border-white/15 transition">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 回到首頁
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center text-sm font-bold text-amber-300 pt-4 border-t border-white/10">
+            感謝聆聽！歡迎提問（Q&amp;A）
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Speaker Notes Drawer -->
+    <div id="notes-drawer" class="hidden shrink-0 bg-stone-950 border-t border-amber-500/30 px-6 py-3 text-xs text-stone-200">
+      <div class="max-w-5xl mx-auto flex items-start justify-between gap-4">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">講者備忘稿</span>
+          <p id="notes-text" class="leading-relaxed text-stone-200 m-0"></p>
+        </div>
+        <button type="button" id="close-notes" class="text-stone-400 hover:text-white p-1 shrink-0" aria-label="關閉備忘稿">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Control Bar -->
+    <footer class="shrink-0 bg-stone-950/95 border-t border-white/10 px-4 py-2.5 text-stone-200">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="btn-overview" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-semibold transition" title="投影片總覽 (O)">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="hidden sm:inline">總覽</span>
+          </button>
+          <span id="slide-label" class="text-xs text-stone-300 font-medium truncate">封面｜Coffee Dashboard</span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-prev" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 disabled:opacity-30 transition" aria-label="上一頁">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="slide-counter" class="font-mono text-xs font-bold text-amber-300 min-w-[52px] text-center">1 / 11</span>
+          <button type="button" id="btn-next" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 disabled:opacity-30 transition" aria-label="下一頁">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btn-notes" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-semibold transition" title="講者備忘稿 (N)">
+            <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="hidden sm:inline">講者稿</span>
+          </button>
+          <button type="button" id="btn-fullscreen" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-semibold transition" title="全螢幕 (F)">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-stone-300"></i>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide Overview Modal -->
+  <div id="overview-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 sm:p-8 flex items-center justify-center">
+    <div class="bg-stone-900 border border-white/15 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+        <span class="text-sm font-bold text-stone-100 flex items-center gap-2">
+          <i data-lucide="layout-grid" class="w-4 h-4 text-amber-400"></i> 投影片總覽（共 11 頁）
+        </span>
+        <button type="button" id="close-overview" class="text-stone-400 hover:text-white p-1" aria-label="關閉總覽">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="overview-grid" class="p-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide-panel'));
+      const totalSlides = slides.length;
+      let currentSlide = 0;
+      let cleaningChartInstance = null;
+      let currentChartMode = 'cleaning';
+
+      const slideFrame = document.getElementById('slide-frame');
+      const topProgress = document.getElementById('top-progress');
+      const slideCounter = document.getElementById('slide-counter');
+      const slideLabel = document.getElementById('slide-label');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const notesDrawer = document.getElementById('notes-drawer');
+      const notesText = document.getElementById('notes-text');
+      const overviewModal = document.getElementById('overview-modal');
+      const overviewGrid = document.getElementById('overview-grid');
+
+      const ganttTasks = [
+        { phase: '已完成', task: '三區資料蒐集與 Python 清洗', owner: 'Adam', tags: ['Adam'], start: 0, end: 0, days: 1, done: true, color: 'bg-amber-500' },
+        { phase: '一、資料庫設計', task: '核對規格、DB Schema 與 API', owner: 'Ian', tags: ['Ian'], start: 0, end: 1, days: 2, color: 'bg-sky-600' },
+        { phase: '一、資料庫設計', task: 'GitHub 建置與資料匯入主資料庫', owner: 'Howard', tags: ['Howard'], start: 1, end: 3, days: 3, color: 'bg-orange-600' },
+        { phase: '二、平行開發', task: '雲端環境建置、同步與離線切換', owner: 'Adam', tags: ['Adam'], start: 3, end: 7, days: 5, color: 'bg-amber-600' },
+        { phase: '二、平行開發', task: 'FastAPI 3 支 API 與 Swagger', owner: 'Ian', tags: ['Ian'], start: 3, end: 8, days: 6, color: 'bg-sky-600' },
+        { phase: '二、平行開發', task: '互動式 Dashboard 開發 (5+ 圖表)', owner: 'Howard', tags: ['Howard'], start: 3, end: 10, days: 8, color: 'bg-orange-600' },
+        { phase: '三、整合加分', task: 'Dashboard、API 與資料庫整合測試', owner: '全員', tags: ['全員', 'Adam', 'Ian', 'Howard'], start: 9, end: 12, days: 4, color: 'bg-emerald-600' },
+        { phase: '三、整合加分', task: '儀表板加值亮點功能整合', owner: 'Howard/Adam', tags: ['Howard', 'Adam'], start: 10, end: 13, days: 4, color: 'bg-amber-700' },
+        { phase: '三、整合加分', task: 'GitHub PR 合併與功能凍結', owner: '全員', tags: ['全員', 'Adam', 'Ian', 'Howard'], start: 13, end: 14, days: 2, color: 'bg-emerald-700' },
+        { phase: '四、成果發表', task: '統整文件與簡報製作截圖舉證', owner: '全員', tags: ['全員', 'Adam', 'Ian', 'Howard'], start: 14, end: 16, days: 3, color: 'bg-stone-800' }
+      ];
+
+      function renderGantt() {
+        const container = document.getElementById('gantt-rows');
+        container.innerHTML = '';
+        ganttTasks.forEach(function (t) {
+          const row = document.createElement('div');
+          row.className = 'gantt-row grid gap-1 items-center py-0.5 rounded hover:bg-stone-50';
+          row.style.gridTemplateColumns = '112px 195px 68px 34px repeat(20, minmax(0, 1fr))';
+          row.dataset.tags = t.tags.join(',');
+
+          let cells = '';
+          for (let d = 0; d < 20; d++) {
+            const active = d >= t.start && d <= t.end;
+            if (active) {
+              cells += '<div class="h-5 rounded-sm ' + t.color + ' text-white text-[10px] font-bold flex items-center justify-center">' + (t.done ? '✓' : '') + '</div>';
+            } else if (d === 19) {
+              cells += '<div class="h-5 rounded-sm bg-amber-100/60 border border-dashed border-amber-300"></div>';
+            } else {
+              cells += '<div class="h-5 rounded-sm bg-stone-100/70"></div>';
+            }
+          }
+
+          row.innerHTML =
+            '<div class="text-[10px] font-semibold text-stone-500 truncate">' + t.phase + '</div>' +
+            '<div class="font-bold text-stone-800 truncate" title="' + t.task + '">' + t.task + '</div>' +
+            '<div class="text-[10px] font-bold text-stone-700 truncate">' + t.owner + '</div>' +
+            '<div class="text-center font-mono text-[10px] text-stone-500">' + t.days + '</div>' +
+            cells;
+          container.appendChild(row);
+        });
+      }
+
+      const schemaData = {
+        districts: {
+          count: '3 區',
+          desc: '行政區基本資訊與官方土地面積',
+          fields: ['PK: district_id, name, area_km2', '中山 13.68 / 大安 11.36 / 信義 11.21 km²']
+        },
+        stores: {
+          count: '100 店',
+          desc: 'OSM 10m 座標去重後之四大連鎖咖啡門市',
+          fields: ['PK: store_id, brand, name, lat, lng, FK: district_id', '中山 32 / 大安 50 / 信義 18 店']
+        },
+        demographics: {
+          count: '115/10',
+          desc: '內政部 ODRP014 總人口與年齡結構',
+          fields: ['FK: district_id, total_pop, age_20_39, ratio', '總人口合計 689,048 人']
+        },
+        transit_stops: {
+          count: '749 站',
+          desc: '合併捷運 (27) 與公車 (722) 站位座標',
+          fields: ['PK: stop_id, type (MRT/BUS), lat, lng, FK: district_id', 'shapely Spatial Join 精準歸屬']
+        },
+        store_registry: {
+          count: '115 → 66',
+          desc: '經濟部商工分公司登記主表（FastAPI）',
+          fields: ['字串保留前導零 "00071471"', 'is_active 與 is_same_address_multi_branch 標記']
+        },
+        v_store_registry_active: {
+          count: 'VIEW (66)',
+          desc: '篩選營業中門市（is_active = 1）',
+          fields: ['MySQL: utf8mb4_unicode_ci + SQL SECURITY INVOKER', 'SQLite: build_snapshot.py + 外鍵驗證']
+        }
+      };
+
+      const mcpData = {
+        custom: {
+          desc: 'build_snapshot.py 自動轉檔並以唯讀 URI 開啟，確保離線高可用',
+          code: '# 1. 轉換 SQL dump 並檢查外鍵\npython coffee_api/build_snapshot.py\n\n# 2. FastAPI 預設唯讀連線\nsqlite3.connect("file:coffee_eval.db?mode=ro", uri=True)\n\n# 3. 驗證 7 表完整與 PRAGMA foreign_key_check'
+        },
+        official: {
+          desc: 'coffee_eval_db_mysql.sql 移除 MySQL 8 專用語法，相容雲端 MySQL/MariaDB',
+          code: '# 1. 編碼統一為 utf8mb4_unicode_ci\n# 2. View 移除 DEFINER，改為 SQL SECURITY INVOKER\n\n# 3. 透過環境變數一鍵切換雲端資料庫\nDATABASE_URL=mysql+pymysql://user:pass@gcp-host/coffee_eval'
+        }
+      };
+
+      const apiData = {
+        stores: {
+          title: '門市清單查詢（篩選 ＆ 分頁）',
+          model: 'list[Store]',
+          params: ['district / brand 精準篩選', 'limit (1–500) & offset 分頁控制', 'active_only=true 預設僅回傳營業中 66 家'],
+          sample: 'GET /stores?district=大安區&limit=500\n→ 200 OK [ { "id": "00071471", "is_active": true, ... } ]'
+        },
+        districts: {
+          title: '行政區彙總查詢（LEFT JOIN）',
+          model: 'list[District]',
+          params: ['一次回傳三區門市數、OSM、人口與交通節點', '供應 Dashboard KPI 與評分模型'],
+          sample: 'GET /districts\n→ 200 OK [ { "district": "大安區", "total_pop": 279535, "bus_stops": 247 } ]'
+        },
+        statistics: {
+          title: '全域統計 ＆ 雙源對照',
+          model: 'StatisticsResponse',
+          params: ['by_brand：各品牌營業中統計', 'brand_comparison：商工 (66) vs. OSM (106) 對照'],
+          sample: 'GET /statistics\n→ 200 OK { "total_active_stores": 66, "total_osm_stores": 106, ... }'
+        }
+      };
+
+      const verifiedDistricts = [
+        { name: '中山區', pop: 210371, mrt: 7, bus: 275, stores: 32 },
+        { name: '大安區', pop: 279535, mrt: 14, bus: 247, stores: 50 },
+        { name: '信義區', pop: 199142, mrt: 6, bus: 200, stores: 18 }
+      ];
+
+      function minMax40to100(values) {
+        const min = Math.min.apply(null, values);
+        const max = Math.max.apply(null, values);
+        if (max === min) return values.map(function () { return 80.0; });
+        return values.map(function (v) { return ((v - min) / (max - min)) * 60 + 40; });
+      }
+
+      function renderCleaningChart(mode) {
+        currentChartMode = mode;
+        const canvas = document.getElementById('cleaningChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        if (cleaningChartInstance) {
+          cleaningChartInstance.destroy();
+          cleaningChartInstance = null;
+        }
+        const titleEl = document.getElementById('chart-title');
+        const badgeEl = document.getElementById('chart-badge');
+
+        if (mode === 'cleaning') {
+          titleEl.textContent = '三區門市與捷運站數';
+          badgeEl.textContent = '100 店 / 27 站';
+          cleaningChartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: ['中山區', '大安區', '信義區'],
+              datasets: [
+                { label: '咖啡店 (OSM)', data: [32, 50, 18], backgroundColor: '#C88D55', borderRadius: 6 },
+                { label: '捷運站 (TDX)', data: [7, 14, 6], backgroundColor: '#2A6F5E', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom', labels: { font: { size: 11, family: 'Noto Sans TC' } } } },
+              scales: {
+                y: { beginAtZero: true, grid: { color: '#F0E6DC' } },
+                x: { grid: { display: false }, ticks: { font: { size: 12, weight: 'bold', family: 'Noto Sans TC' } } }
+              }
+            }
+          });
+        } else {
+          titleEl.textContent = '商工清洗 vs. OSM 門市';
+          badgeEl.textContent = '雙源對照';
+          cleaningChartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels: ['商工營業中 (66)', '已廢止 (46)', '已撤銷 (3)', 'OSM 去重 (100)'],
+              datasets: [{
+                data: [66, 46, 3, 100],
+                backgroundColor: ['#2A6F5E', '#D97706', '#B85335', '#0284C7'],
+                borderColor: '#FFFFFF',
+                borderWidth: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '56%',
+              plugins: { legend: { position: 'bottom', labels: { font: { size: 11, family: 'Noto Sans TC' }, padding: 10 } } }
+            }
+          });
+        }
+      }
+
+      function goToSlide(index) {
+        if (index < 0 || index >= totalSlides) return;
+        slides[currentSlide].classList.remove('active');
+        currentSlide = index;
+        const active = slides[currentSlide];
+        active.classList.add('active');
+        active.scrollTop = 0;
+
+        slideFrame.classList.toggle('dark-slide', active.dataset.dark === 'true');
+        topProgress.style.width = ((currentSlide + 1) / totalSlides * 100).toFixed(2) + '%';
+        slideCounter.textContent = (currentSlide + 1) + ' / ' + totalSlides;
+        slideLabel.textContent = active.dataset.title || '';
+        notesText.textContent = active.dataset.notes || '';
+        btnPrev.disabled = currentSlide === 0;
+        btnNext.disabled = currentSlide === totalSlides - 1;
+
+        if (currentSlide === 4) {
+          setTimeout(function () { renderCleaningChart(currentChartMode); }, 50);
+        }
+        updateOverviewHighlight();
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = '';
+        slides.forEach(function (slide, idx) {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'overview-card text-left p-3.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/15 transition flex flex-col gap-1';
+          card.innerHTML =
+            '<span class="text-[11px] font-mono text-amber-300">SLIDE ' + String(idx + 1).padStart(2, '0') + '</span>' +
+            '<span class="text-xs font-bold text-stone-100">' + (slide.dataset.title || '') + '</span>';
+          card.addEventListener('click', function () {
+            goToSlide(idx);
+            overviewModal.classList.add('hidden');
+          });
+          overviewGrid.appendChild(card);
+        });
+        updateOverviewHighlight();
+      }
+
+      function updateOverviewHighlight() {
+        overviewGrid.querySelectorAll('.overview-card').forEach(function (card, idx) {
+          card.classList.toggle('border-amber-400', idx === currentSlide);
+          card.classList.toggle('bg-amber-500/20', idx === currentSlide);
+        });
+      }
+
+      btnPrev.addEventListener('click', function () { goToSlide(currentSlide - 1); });
+      btnNext.addEventListener('click', function () { goToSlide(currentSlide + 1); });
+      document.getElementById('restart-deck').addEventListener('click', function () { goToSlide(0); });
+      document.getElementById('btn-overview').addEventListener('click', function () { overviewModal.classList.toggle('hidden'); });
+      document.getElementById('close-overview').addEventListener('click', function () { overviewModal.classList.add('hidden'); });
+      overviewModal.addEventListener('click', function (e) { if (e.target === overviewModal) overviewModal.classList.add('hidden'); });
+      document.getElementById('btn-notes').addEventListener('click', function () { notesDrawer.classList.toggle('hidden'); });
+      document.getElementById('close-notes').addEventListener('click', function () { notesDrawer.classList.add('hidden'); });
+      document.getElementById('btn-fullscreen').addEventListener('click', function () {
+        try {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+          else document.exitFullscreen().catch(function () {});
+        } catch (err) {}
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goToSlide(currentSlide + 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); goToSlide(currentSlide - 1); }
+        else if (e.key === 'o' || e.key === 'O') overviewModal.classList.toggle('hidden');
+        else if (e.key === 'n' || e.key === 'N') notesDrawer.classList.toggle('hidden');
+        else if (e.key === 'f' || e.key === 'F') document.getElementById('btn-fullscreen').click();
+        else if (e.key === 'Escape') { overviewModal.classList.add('hidden'); notesDrawer.classList.add('hidden'); }
+      });
+
+      renderGantt();
+      const ganttFilterBtns = document.querySelectorAll('#gantt-filters button');
+      ganttFilterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          ganttFilterBtns.forEach(function (b) { b.classList.remove('active'); b.classList.add('bg-white', 'text-stone-700'); });
+          btn.classList.add('active'); btn.classList.remove('bg-white', 'text-stone-700');
+          const filter = btn.dataset.filter;
+          document.querySelectorAll('#gantt-rows .gantt-row').forEach(function (row) {
+            const tags = (row.dataset.tags || '').split(',');
+            row.classList.toggle('dimmed', filter !== 'all' && tags.indexOf(filter) === -1);
+          });
+        });
+      });
+
+      const btnChartCleaning = document.getElementById('chart-mode-cleaning');
+      const btnChartDual = document.getElementById('chart-mode-dual');
+      btnChartCleaning.addEventListener('click', function () {
+        btnChartCleaning.classList.add('active'); btnChartCleaning.classList.remove('bg-white', 'text-stone-700');
+        btnChartDual.classList.remove('active'); btnChartDual.classList.add('bg-white', 'text-stone-700');
+        renderCleaningChart('cleaning');
+      });
+      btnChartDual.addEventListener('click', function () {
+        btnChartDual.classList.add('active'); btnChartDual.classList.remove('bg-white', 'text-stone-700');
+        btnChartCleaning.classList.remove('active'); btnChartCleaning.classList.add('bg-white', 'text-stone-700');
+        renderCleaningChart('dual');
+      });
+
+      const schemaBtns = document.querySelectorAll('#schema-buttons button');
+      function selectSchema(key) {
+        const info = schemaData[key];
+        if (!info) return;
+        document.getElementById('sd-name').textContent = key;
+        document.getElementById('sd-count').textContent = info.count;
+        document.getElementById('sd-desc').textContent = info.desc;
+        document.getElementById('sd-fields').innerHTML = info.fields.map(function (f) { return '<li>• ' + f + '</li>'; }).join('');
+      }
+      schemaBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          schemaBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          selectSchema(btn.dataset.table);
+        });
+      });
+      selectSchema('districts');
+
+      const mcpBtns = document.querySelectorAll('#mcp-tabs button');
+      function selectMcp(key) {
+        const info = mcpData[key];
+        if (!info) return;
+        document.getElementById('mcp-desc').textContent = info.desc;
+        document.getElementById('mcp-code').textContent = info.code;
+      }
+      mcpBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          mcpBtns.forEach(function (b) { b.classList.remove('bg-amber-500', 'text-stone-950'); b.classList.add('bg-white/10', 'text-stone-200'); });
+          btn.classList.add('bg-amber-500', 'text-stone-950'); btn.classList.remove('bg-white/10', 'text-stone-200');
+          selectMcp(btn.dataset.mcp);
+        });
+      });
+      selectMcp('custom');
+
+      const apiBtns = document.querySelectorAll('#api-tabs button');
+      function selectApi(key) {
+        const info = apiData[key];
+        if (!info) return;
+        document.getElementById('api-title').textContent = info.title;
+        document.getElementById('api-model').textContent = info.model;
+        document.getElementById('api-sample').textContent = info.sample;
+        document.getElementById('api-params').innerHTML = info.params.map(function (p) { return '<div>▸ ' + p + '</div>'; }).join('');
+      }
+      apiBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          apiBtns.forEach(function (b) { b.classList.remove('active'); b.classList.add('bg-white', 'text-stone-700'); });
+          btn.classList.add('active'); btn.classList.remove('bg-white', 'text-stone-700');
+          selectApi(btn.dataset.endpoint);
+        });
+      });
+      selectApi('stores');
+
+      const sliderPop = document.getElementById('slider-pop');
+      const sliderTransit = document.getElementById('slider-transit');
+      const sliderBlue = document.getElementById('slider-blue');
+      const popNorm = minMax40to100(verifiedDistricts.map(function (d) { return d.pop; }));
+      const transitNorm = minMax40to100(verifiedDistricts.map(function (d) { return d.mrt * 10 + d.bus; }));
+      const blueNorm = minMax40to100(verifiedDistricts.map(function (d) { return d.pop / Math.max(d.stores, 1); }));
+
+      function updateWeights() {
+        const wPop = parseFloat(sliderPop.value) || 0;
+        const wTransit = parseFloat(sliderTransit.value) || 0;
+        const wBlue = parseFloat(sliderBlue.value) || 0;
+        const total = wPop + wTransit + wBlue;
+        const rPop = total > 0 ? wPop / total : 1 / 3;
+        const rTransit = total > 0 ? wTransit / total : 1 / 3;
+        const rBlue = total > 0 ? wBlue / total : 1 / 3;
+        const pPop = Math.round(rPop * 100);
+        const pTransit = Math.round(rTransit * 100);
+        const pBlue = Math.max(0, 100 - pPop - pTransit);
+
+        document.getElementById('val-pop').textContent = wPop.toFixed(2) + ' (' + pPop + '%)';
+        document.getElementById('val-transit').textContent = wTransit.toFixed(2) + ' (' + pTransit + '%)';
+        document.getElementById('val-blue').textContent = wBlue.toFixed(2) + ' (' + pBlue + '%)';
+        document.getElementById('bar-pop').style.width = pPop + '%';
+        document.getElementById('bar-transit').style.width = pTransit + '%';
+        document.getElementById('bar-blue').style.width = pBlue + '%';
+
+        const scored = verifiedDistricts.map(function (d, i) {
+          return { name: d.name, score: rPop * popNorm[i] + rTransit * transitNorm[i] + rBlue * blueNorm[i] };
+        }).sort(function (a, b) { return b.score - a.score; });
+
+        document.getElementById('sim-ranking').innerHTML = scored.map(function (item, idx) {
+          const barColor = idx === 0 ? 'bg-amber-600' : (idx === 1 ? 'bg-emerald-600' : 'bg-stone-400');
+          return '<div class="flex items-center gap-2"><span class="w-14 font-bold text-stone-800">#' + (idx + 1) + ' ' + item.name + '</span><div class="flex-1 h-2 bg-stone-100 rounded-full overflow-hidden"><div class="h-full ' + barColor + ' rounded-full" style="width:' + item.score.toFixed(1) + '%;"></div></div><span class="w-10 text-right font-mono font-bold text-stone-900">' + item.score.toFixed(1) + '</span></div>';
+        }).join('');
+      }
+
+      [sliderPop, sliderTransit, sliderBlue].forEach(function (s) { s.addEventListener('input', updateWeights); });
+      document.getElementById('reset-weights').addEventListener('click', function () {
+        sliderPop.value = '0.40'; sliderTransit.value = '0.35'; sliderBlue.value = '0.25';
+        updateWeights();
+      });
+      updateWeights();
+
+      const cTabBtns = document.querySelectorAll('#challenge-tabs button');
+      const cTabSolved = document.getElementById('ctab-solved');
+      const cTabNext = document.getElementById('ctab-next');
+      cTabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          cTabBtns.forEach(function (b) { b.classList.remove('active'); b.classList.add('bg-white', 'text-stone-700'); });
+          btn.classList.add('active'); btn.classList.remove('bg-white', 'text-stone-700');
+          const showSolved = btn.dataset.ctab === 'solved';
+          cTabSolved.classList.toggle('hidden', !showSolved); cTabSolved.classList.toggle('grid', showSolved);
+          cTabNext.classList.toggle('hidden', showSolved); cTabNext.classList.toggle('grid', !showSolved);
+        });
+      });
+
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      buildOverview();
+      goToSlide(0);
+    })();
+  </script>
+</body>
+</html>
